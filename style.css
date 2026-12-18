@@ -1,118 +1,131 @@
 
+/* =========================================
+   METROWEAVER - COMPLETE MAIN STYLING
+========================================= */
+
 * {
+    margin: 0;
+    padding: 0;
     box-sizing: border-box;
 }
 
 body {
-    margin: 0;
     font-family: Arial, sans-serif;
-    background: #F3F6FA;
-    color: #153B55;
+    background: #f3f6fb;
+    color: #263238;
+    line-height: 1.6;
 }
 
 header {
-    background: #153F5D;
+    background: #123b68;
     color: white;
     text-align: center;
-    padding: 22px 15px;
+    padding: 25px 15px;
 }
 
 header h1 {
-    margin: 5px;
-    font-size: 36px;
-}
-
-header p {
-    font-size: 18px;
+    font-size: 32px;
     margin-bottom: 5px;
 }
 
 main {
-    max-width: 1100px;
-    margin: 40px auto;
-    padding: 0 20px;
+    width: 92%;
+    max-width: 1150px;
+    margin: 30px auto;
+}
+
+h2, h3, h4 {
+    color: #173f69;
+}
+
+h2 {
+    margin-bottom: 12px;
+}
+
+h3 {
+    margin-bottom: 12px;
+}
+
+.subtitle {
+    color: #687785;
+    margin-bottom: 18px;
 }
 
 .auth-card {
     background: white;
-    max-width: 580px;
-    margin: 0 auto;
-    padding: 40px;
-    border-radius: 15px;
-    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    max-width: 450px;
+    margin: 35px auto;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
 }
 
-h2 {
-    font-size: 28px;
-    margin-top: 5px;
-}
-
-.subtitle {
-    color: #718096;
-    margin-bottom: 30px;
-    line-height: 1.5;
-}
-
-form {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+.auth-card h2 {
+    text-align: center;
+    margin-bottom: 10px;
 }
 
 label {
+    display: block;
     font-weight: bold;
-    margin-top: 5px;
+    margin: 12px 0 5px;
 }
 
 input, select {
     width: 100%;
-    padding: 15px;
-    border: 1px solid #CBD5E1;
-    border-radius: 9px;
-    font-size: 16px;
+    padding: 12px;
+    border: 1px solid #ccd5df;
+    border-radius: 7px;
+    font-size: 15px;
+    margin-bottom: 12px;
     background: white;
 }
 
 button {
-    background: #2864E8;
+    background: #1769aa;
     color: white;
     border: none;
-    border-radius: 9px;
-    padding: 14px 20px;
-    font-size: 16px;
-    font-weight: bold;
+    border-radius: 7px;
+    padding: 12px 18px;
+    font-size: 15px;
     cursor: pointer;
+    transition: background 0.2s;
+    margin: 4px 3px 4px 0;
 }
 
 button:hover {
-    background: #1749B5;
+    background: #0e4e83;
 }
 
-form button {
-    margin-top: 10px;
+button:focus, input:focus, select:focus {
+    outline: 3px solid rgba(23, 105, 170, 0.2);
+    outline-offset: 2px;
+}
+
+.auth-card form button {
+    width: 100%;
+    margin-top: 8px;
 }
 
 .switch-text {
     text-align: center;
-    margin-top: 25px;
-    color: #718096;
+    margin-top: 18px;
 }
 
 .text-button {
     background: transparent;
-    color: #2864E8;
-    padding: 5px;
+    color: #1769aa;
+    padding: 3px 5px;
 }
 
 .text-button:hover {
-    background: transparent;
-    text-decoration: underline;
+    background: #eaf3fb;
 }
 
 .message {
+    color: #176b3a;
+    margin-top: 12px;
     text-align: center;
-    font-weight: bold;
-    margin-top: 15px;
 }
 
 .dashboard-heading {
@@ -120,116 +133,299 @@ form button {
     justify-content: space-between;
     align-items: center;
     gap: 15px;
-    flex-wrap: wrap;
+    margin-bottom: 20px;
 }
 
 .logout-button {
-    background: #DC2626;
+    background: #c0392b;
 }
 
 .logout-button:hover {
-    background: #B91C1C;
+    background: #922b21;
 }
 
-.welcome-card, .route-card {
+.secondary-button {
+    background: #596979;
+}
+
+.secondary-button:hover {
+    background: #3e4b57;
+}
+
+.welcome-card {
+    background: #e2efff;
+    padding: 22px;
+    border-radius: 10px;
+    margin-bottom: 25px;
+}
+
+.welcome-card h3 {
+    margin-bottom: 8px;
+}
+
+.route-card {
     background: white;
     padding: 25px;
-    border-radius: 12px;
     margin: 25px 0;
-    box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
 }
 
 .notice {
-    color: #64748B;
+    color: #596979;
+    background: #f0f4f8;
+    padding: 12px;
+    border-radius: 7px;
+    margin: 12px 0;
     font-size: 14px;
+}
+
+.notice a {
+    color: #1769aa;
+}
+
+#wardData {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin: 18px 0;
+}
+
+.ward-summary {
+    grid-column: 1 / -1;
+    font-weight: bold;
+    color: #173f69;
+}
+
+.ward-card {
+    background: #f4f7fb;
+    padding: 14px;
+    border-radius: 8px;
+    border: 1px solid #dce5ee;
+}
+
+.ward-card h4 {
+    color: #1769aa;
+    margin-bottom: 5px;
 }
 
 .map {
     background: white;
-    margin: 20px 0;
-    padding: 25px;
-    border-radius: 12px;
+    padding: 20px;
+    border-radius: 10px;
+    border: 1px solid #dce5ee;
+    margin: 15px 0;
     overflow-x: auto;
 }
 
 .metro-line {
     display: flex;
-    justify-content: space-around;
     align-items: center;
-    gap: 15px;
-    min-width: 650px;
-    margin: 40px 0;
-    padding: 15px 0;
-    border-top: 6px solid;
+    flex-wrap: wrap;
+    gap: 12px;
+    min-width: 0;
+    margin: 15px 0;
+    padding: 14px;
+    border-radius: 8px;
+    color: white;
+}
+
+.metro-line h4 {
+    color: white;
+    width: 100%;
 }
 
 .metro-line span {
-    background: white;
-    padding: 10px;
-    border: 3px solid;
-    border-radius: 25px;
-    font-size: 13px;
-    font-weight: bold;
-    white-space: nowrap;
+    background: rgba(0, 0, 0, 0.15);
+    padding: 8px 12px;
+    border-radius: 20px;
+    text-align: center;
 }
 
 .blue {
-    border-color: #2563EB;
-}
-
-.blue span {
-    border-color: #2563EB;
+    background: #2471c8;
 }
 
 .green {
-    border-color: #16A34A;
-}
-
-.green span {
-    border-color: #16A34A;
+    background: #24945c;
 }
 
 .red {
-    border-color: #DC2626;
+    background: #d64545;
 }
 
-.red span {
-    border-color: #DC2626;
-}
-
-.route-card select {
-    margin: 10px 0 20px;
-}
-
-.route-result {
-    background: #EFF6FF;
+.route-result, .result-panel {
+    background: #edf5ff;
+    border-left: 4px solid #1769aa;
     padding: 18px;
+    border-radius: 7px;
     margin-top: 20px;
-    border-radius: 9px;
-    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.route-result h3, .result-panel h3 {
+    margin-bottom: 12px;
+}
+
+.route-result p, .result-panel p {
+    margin: 8px 0;
+}
+
+.metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 20px 0;
+}
+
+.metric-card {
+    background: #f1f6fc;
+    border: 1px solid #dce7f2;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+}
+
+.metric-card h4 {
+    color: #536779;
+    font-size: 15px;
+    margin-bottom: 10px;
+}
+
+.metric-card p {
+    color: #1769aa;
+    font-size: 24px;
+    font-weight: bold;
+}
+
+#draggableMetroMap {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+#draggableMetroMap .metro-line {
+    justify-content: flex-start;
+    min-height: 65px;
+}
+
+.draggable-station {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    color: #172b4d;
+    border: 2px solid #34495e;
+    border-radius: 20px;
+    padding: 10px 16px;
+    min-width: 75px;
+    font-size: 14px;
+    font-weight: bold;
+    text-align: center;
+    cursor: grab;
+    user-select: none;
+}
+
+.draggable-station:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+}
+
+.draggable-station:active {
+    cursor: grabbing;
+}
+
+.draggable-station.dragging {
+    opacity: 0.4;
+    border-style: dashed;
+}
+
+.draggable-station.drag-over {
+    outline: 3px dashed #222;
+    outline-offset: 3px;
+}
+
+.comparison-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.comparison-card {
+    background: #f4f7fb;
+    border: 1px solid #dce5ee;
+    border-radius: 10px;
+    padding: 18px;
+    min-width: 0;
+}
+
+.comparison-card h3 {
+    color: #1769aa;
+}
+
+.comparison-card p {
+    margin: 8px 0;
+    overflow-wrap: anywhere;
+}
+
+.score {
+    font-size: 22px;
+    font-weight: bold;
+    color: #176b3a;
+}
+
+.status-warning {
+    color: #a34b00;
+    font-weight: bold;
+}
+
+.status-good {
+    color: #176b3a;
+    font-weight: bold;
 }
 
 footer {
+    background: #123b68;
+    color: white;
     text-align: center;
-    color: #718096;
     padding: 20px;
-    font-size: 14px;
+    margin-top: 40px;
 }
 
 [hidden] {
     display: none !important;
 }
 
+@media (max-width: 750px) {
+    .comparison-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 @media (max-width: 600px) {
-    .auth-card {
-        padding: 25px;
+    main {
+        width: 94%;
     }
 
-    header h1 {
-        font-size: 28px;
+    .auth-card, .route-card {
+        padding: 18px;
     }
 
     .dashboard-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .metrics-grid {
+        grid-template-columns: 1fr;
+    }
+
+    header h1 {
+        font-size: 26px;
+    }
+
+    .metro-line {
         align-items: flex-start;
     }
 }
