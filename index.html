@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,34 +9,148 @@
 </head>
 <body>
 
-    <h1>MetroWeaver</h1>
-    <h2>City Metro Line Designer</h2>
-    <p>Design smarter metro routes for Mumbai.</p>
+    <header>
+        <h1>🚇 MetroWeaver</h1>
+        <p>City Metro Line Designer – Mumbai</p>
+    </header>
 
-    <section class="map">
-        <h2>Mumbai Metro Network Map</h2>
+    <main>
 
-        <div class="metro-line blue">
-            <span>Andheri</span>
-            <span>Bandra</span>
-            <span>Dadar</span>
-            <span>CSMT</span>
-        </div>
+        <!-- Registration Section -->
+        <section id="registerSection" class="auth-card">
+            <h2>Create Your Account</h2>
+            <p class="subtitle">Register to start designing your metro journey.</p>
 
-        <div class="metro-line green">
-            <span>Thane</span>
-            <span>Ghatkopar</span>
-            <span>Kurla</span>
-            <span>Churchgate</span>
-        </div>
+            <form id="registerForm">
+                <label for="registerName">Full Name</label>
+                <input type="text" id="registerName"
+                    placeholder="Enter your full name" required>
 
-        <div class="metro-line red">
-            <span>Borivali</span>
-            <span>Malad</span>
-            <span>Andheri East</span>
-            <span>Airport</span>
-        </div>
-    </section>
+                <label for="registerEmail">Email Address</label>
+                <input type="email" id="registerEmail"
+                    placeholder="Enter your email" required>
+
+                <label for="registerPassword">Create Password</label>
+                <input type="password" id="registerPassword"
+                    placeholder="At least 6 characters"
+                    minlength="6" required>
+
+                <button type="submit">Register</button>
+            </form>
+
+            <p class="switch-text">
+                Already registered?
+                <button type="button" id="showLogin" class="text-button">
+                    Login
+                </button>
+            </p>
+            <p id="registerMessage" class="message"></p>
+        </section>
+
+        <!-- Login Section -->
+        <section id="loginSection" class="auth-card" hidden>
+            <h2>Welcome Back</h2>
+            <p class="subtitle">Login to continue your metro journey.</p>
+
+            <form id="loginForm">
+                <label for="loginEmail">Email Address</label>
+                <input type="email" id="loginEmail"
+                    placeholder="Enter your email" required>
+
+                <label for="loginPassword">Password</label>
+                <input type="password" id="loginPassword"
+                    placeholder="Enter your password" required>
+
+                <button type="submit">Login</button>
+            </form>
+
+            <p class="switch-text">
+                New user?
+                <button type="button" id="showRegister" class="text-button">
+                    Register
+                </button>
+            </p>
+            <p id="loginMessage" class="message"></p>
+        </section>
+
+        <!-- Dashboard Section -->
+        <section id="dashboardSection" hidden>
+            <div class="dashboard-heading">
+                <div>
+                    <h2>MetroWeaver Dashboard</h2>
+                    <p class="subtitle">Design your Mumbai Metro Network.</p>
+                </div>
+                <button type="button" id="logoutButton" class="logout-button">
+                    Logout
+                </button>
+            </div>
+
+            <div class="welcome-card">
+                <h3>Welcome to MetroWeaver!</h3>
+                <p>Explore the sample metro network and find a route
+                   between stations.</p>
+            </div>
+
+            <h3>Mumbai Sample Metro Network</h3>
+            <p class="notice">
+                Note: These are illustrative sample lines for this prototype,
+                not an official Mumbai Metro map.
+            </p>
+
+            <div class="map">
+                <div class="metro-line blue">
+                    <span>Andheri</span>
+                    <span>Bandra</span>
+                    <span>Dadar</span>
+                    <span>CSMT</span>
+                </div>
+
+                <div class="metro-line green">
+                    <span>Thane</span>
+                    <span>Ghatkopar</span>
+                    <span>Kurla</span>
+                    <span>Churchgate</span>
+                </div>
+
+                <div class="metro-line red">
+                    <span>Borivali</span>
+                    <span>Malad</span>
+                    <span>Andheri East</span>
+                    <span>Airport</span>
+                </div>
+            </div>
+
+            <!-- Route Finder -->
+            <div class="route-card">
+                <h3>Find Your Route</h3>
+                <p class="subtitle">
+                    Select your starting station and destination.
+                </p>
+
+                <label for="startStation">Starting Station</label>
+                <select id="startStation" required>
+                    <option value="">Select Starting Station</option>
+                </select>
+
+                <label for="endStation">Destination Station</label>
+                <select id="endStation" required>
+                    <option value="">Select Destination Station</option>
+                </select>
+
+                <button type="button" id="findRoute">Find Route</button>
+
+                <div id="routeResult" class="route-result" aria-live="polite">
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer>
+        <p>MetroWeaver | Mumbai City Metro Line Designer</p>
+        <p>Stage 3 – Low-Fidelity Working Prototype</p>
+    </footer>
 
     <script src="script.js"></script>
 </body>

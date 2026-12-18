@@ -1,22 +1,165 @@
-.map {
-    background: white;
-    margin: 40px auto;
-    padding: 30px;
-    width: 90%;
-    max-width: 1100px;
-    border-radius: 12px;
+
+* {
+    box-sizing: border-box;
 }
 
-.map h2 {
-    margin: 10px 0 40px;
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #F3F6FA;
+    color: #153B55;
+}
+
+header {
+    background: #153F5D;
+    color: white;
+    text-align: center;
+    padding: 22px 15px;
+}
+
+header h1 {
+    margin: 5px;
+    font-size: 36px;
+}
+
+header p {
+    font-size: 18px;
+    margin-bottom: 5px;
+}
+
+main {
+    max-width: 1100px;
+    margin: 40px auto;
+    padding: 0 20px;
+}
+
+.auth-card {
+    background: white;
+    max-width: 580px;
+    margin: 0 auto;
+    padding: 40px;
+    border-radius: 15px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+}
+
+h2 {
+    font-size: 28px;
+    margin-top: 5px;
+}
+
+.subtitle {
+    color: #718096;
+    margin-bottom: 30px;
+    line-height: 1.5;
+}
+
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+label {
+    font-weight: bold;
+    margin-top: 5px;
+}
+
+input, select {
+    width: 100%;
+    padding: 15px;
+    border: 1px solid #CBD5E1;
+    border-radius: 9px;
+    font-size: 16px;
+    background: white;
+}
+
+button {
+    background: #2864E8;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    padding: 14px 20px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1749B5;
+}
+
+form button {
+    margin-top: 10px;
+}
+
+.switch-text {
+    text-align: center;
+    margin-top: 25px;
+    color: #718096;
+}
+
+.text-button {
+    background: transparent;
+    color: #2864E8;
+    padding: 5px;
+}
+
+.text-button:hover {
+    background: transparent;
+    text-decoration: underline;
+}
+
+.message {
+    text-align: center;
+    font-weight: bold;
+    margin-top: 15px;
+}
+
+.dashboard-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.logout-button {
+    background: #DC2626;
+}
+
+.logout-button:hover {
+    background: #B91C1C;
+}
+
+.welcome-card, .route-card {
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    margin: 25px 0;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+}
+
+.notice {
+    color: #64748B;
+    font-size: 14px;
+}
+
+.map {
+    background: white;
+    margin: 20px 0;
+    padding: 25px;
+    border-radius: 12px;
+    overflow-x: auto;
 }
 
 .metro-line {
     display: flex;
     justify-content: space-around;
     align-items: center;
-    margin: 45px 0;
-    padding: 15px;
+    gap: 15px;
+    min-width: 650px;
+    margin: 40px 0;
+    padding: 15px 0;
     border-top: 6px solid;
 }
 
@@ -24,9 +167,10 @@
     background: white;
     padding: 10px;
     border: 3px solid;
-    border-radius: 50%;
+    border-radius: 25px;
     font-size: 13px;
     font-weight: bold;
+    white-space: nowrap;
 }
 
 .blue {
@@ -51,4 +195,41 @@
 
 .red span {
     border-color: #DC2626;
+}
+
+.route-card select {
+    margin: 10px 0 20px;
+}
+
+.route-result {
+    background: #EFF6FF;
+    padding: 18px;
+    margin-top: 20px;
+    border-radius: 9px;
+    line-height: 1.7;
+}
+
+footer {
+    text-align: center;
+    color: #718096;
+    padding: 20px;
+    font-size: 14px;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 600px) {
+    .auth-card {
+        padding: 25px;
+    }
+
+    header h1 {
+        font-size: 28px;
+    }
+
+    .dashboard-heading {
+        align-items: flex-start;
+    }
 }
