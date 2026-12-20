@@ -516,27 +516,284 @@ function renderGeneratedLines(lines, budget) {
     generatedMetroLinesContainer.appendChild(note);
 }
 
+
+function optimizeMetroLine(line) {
+    if (line.length < 4) return [...line];
+
+    let bestLine = [...line];
+    let improved = true;
+
+    while (improved) {
+        improved = false;
+
+        for (let i = 0; i < bestLine.length - 2; i++) {
+            for (let j = i + 2; j < bestLine.length; j++) {
+
+                const oldDistance =
+                    distanceBetweenWards(bestLine[i], bestLine[i + 1]) +
+                    (j + 1 < bestLine.length
+                        ? distanceBetweenWards(bestLine[j], bestLine[j + 1])
+                        : 0);
+
+                const newDistance =
+                    distanceBetweenWards(bestLine[i], bestLine[j]) +
+                    (j + 1 < bestLine.length
+                        ? distanceBetweenWards(bestLine[i + 1], bestLine[j + 1])
+                        : 0);
+
+                if (newDistance < oldDistance) {
+                    const reversedPart =
+                        bestLine.slice(i + 1, j + 1).reverse();
+
+                    bestLine.splice(
+                        i + 1,
+                        j - i,
+                        ...reversedPart
+                    );
+
+                    improved = true;
+                    break;
+                }
+            }
+
+            if (improved) break;
+        }
+    }
+
+    return bestLine;
+}
+
+
+
+
+
 function generatePopulationDesign(budget) {
-    const wards = [...cityData.wards].sort((a, b) =>
-        b.population - a.population
+    const wards = [...cityData.wards].sort(
+        (a, b) => b.population - a.population
     );
 
-    const lines = splitIntoThreeLines(wards);
-    latestGeneratedLines = lines;
+    const numberOfLines =
+        cityData.designerSettings.numberOfLines || 3;
 
-    renderGeneratedLines(lines, budget);
+    const populationWeight =
+        cityData.designerSettings.populationWeight;
+
+    const distanceWeight =
+        cityData.designerSettings.distanceWeight;
+
+    // Test different starting combinations from the top 10 wards.
+    const seedPool = wards.slice(0, Math.min(10, wards.length));
+
+    let bestLayout = null;
+    let combinationsTested = 0;
+
+    function insertionCost(line, ward, position) {
+        const previous = line[position - 1];
+        const next = line[position];
+
+        if (!previous && !next) return 0;
+        if (!previous) return distanceBetweenWards(ward, next);
+        if (!next) return distanceBetweenWards(previous, ward);
+
+        return (
+            distanceBetweenWards(previous, ward) +
+            distanceBetweenWards(ward, next) -
+            distanceBetweenWards(previous, next)
+        );
+    }
+
+    // Generate and evaluate each starting combination.
+    for (let i = 0; i < seedPool.length; i++) {
+        for (let j = i + 1; j < seedPool.length; j++) {
+            for (let k = j + 1; k < seedPool.length; k++) {
+
+                const startingWards = [
+                    seedPool[i],
+                    seedPool[j],
+                    seedPool[k]
+                ];
+
+                const lines = startingWards.map(
+                    ward => [ward]
+                );
+
+                const assigned = new Set(startingWards);
+
+                let totalDistance = calculateLinesDistance(lines);
+
+                // Add wards while the budget allows.
+                while (assigned.size < wards.length) {
+                    let bestChoice = null;
+
+                    for (const ward of wards) {
+                        if (assigned.has(ward)) continue;
+
+                        for (
+                            let lineIndex = 0;
+                            lineIndex < lines.length;
+                            lineIndex++
+                        ) {
+                            const line = lines[lineIndex];
+
+                            for (
+                                let position = 0;
+                                position <= line.length;
+                                position++
+                            ) {
+                                const extraDistance = Math.max(
+                                    0,
+                                    insertionCost(line, ward, position)
+                                );
+
+                                if (
+                                    totalDistance + extraDistance >
+                                    budget + 0.000001
+                                ) {
+                                    continue;
+                                }
+
+                                const normalizedPopulation =
+                                    Number(ward.population) /
+                                    Number(wards[0].population);
+
+                                const normalizedDistance =
+                                    extraDistance / budget;
+
+                                const priority =
+                                    populationWeight *
+                                    normalizedPopulation -
+                                    distanceWeight *
+                                    normalizedDistance;
+
+                                if (
+                                    !bestChoice ||
+                                    priority > bestChoice.priority
+                                ) {
+                                    bestChoice = {
+                                        ward,
+                                        lineIndex,
+                                        position,
+                                        extraDistance,
+                                        priority
+                                    };
+                                }
+                            }
+                        }
+                    }
+
+                    if (!bestChoice) break;
+
+                    lines[bestChoice.lineIndex].splice(
+                        bestChoice.position,
+                        0,
+                        bestChoice.ward
+                    );
+
+                    assigned.add(bestChoice.ward);
+                    totalDistance += bestChoice.extraDistance;
+                }
+
+                // Optimize all three lines.
+                for (let lineIndex = 0;
+                    lineIndex < lines.length;
+                    lineIndex++
+                ) {
+                    lines[lineIndex] =
+                        optimizeMetroLine(lines[lineIndex]);
+                }
+
+                // Recalculate actual estimated distance.
+                totalDistance = calculateLinesDistance(lines);
+
+                combinationsTested++;
+
+                const servedPopulation = lines
+                    .flat()
+                    .reduce(
+                        (sum, ward) => sum + Number(ward.population),
+                        0
+                    );
+
+                const coveredWards = assigned.size;
+
+                // Select maximum coverage first.
+                // If coverage is equal, prefer higher population coverage.
+                // If still equal, prefer shorter track distance.
+                const isBetter =
+                    !bestLayout ||
+                    coveredWards > bestLayout.coveredWards ||
+                    (
+                        coveredWards === bestLayout.coveredWards &&
+                        servedPopulation > bestLayout.servedPopulation
+                    ) ||
+                    (
+                        coveredWards === bestLayout.coveredWards &&
+                        servedPopulation === bestLayout.servedPopulation &&
+                        totalDistance < bestLayout.totalDistance
+                    );
+
+                if (
+                    isBetter &&
+                    totalDistance <= budget + 0.000001
+                ) {
+                    bestLayout = {
+                        lines: lines.map(line => [...line]),
+                        coveredWards,
+                        servedPopulation,
+                        totalDistance
+                    };
+                }
+            }
+        }
+    }
+
+    if (!bestLayout) {
+        generatedMetroLinesContainer.textContent =
+            "No valid metro layout could be generated within this budget.";
+        return;
+    }
+
+    latestGeneratedLines = bestLayout.lines;
+
+    console.log(
+        "Starting Combinations Tested:",
+        combinationsTested
+    );
+
+    console.log(
+        "Best Ward Coverage:",
+        bestLayout.coveredWards + "/" + wards.length
+    );
+
+    console.log(
+        "Final Track Distance:",
+        bestLayout.totalDistance.toFixed(2),
+        "km"
+    );
+
+    console.log(
+        "Optimized Metro Track Distance:",
+        bestLayout.totalDistance.toFixed(2),
+        "km"
+    );
+
+    renderGeneratedLines(latestGeneratedLines, budget);
     updateMetrics();
 }
 
+
+
 generateMetroLinesButton.addEventListener("click", () => {
-    const budget = Number($("designerBudget").value);
+    console.log("Generate Metro Lines button clicked!");
+
+    const budget = Number($("trackBudget").value);
 
     if (!Number.isFinite(budget) || budget <= 0 || budget > 1000) {
         generatedMetroLinesContainer.textContent =
             "Enter a valid budget between 1 and 1000 km.";
         return;
     }
-
+console.log("Budget passed to algorithm:", budget);
     generatePopulationDesign(budget);
 });
 
@@ -544,33 +801,66 @@ generateMetroLinesButton.addEventListener("click", () => {
 // 11. BUDGET CALCULATOR
 // =========================================
 
+
 function updateTrackUsageMetric() {
-    const budget = Number(trackBudgetInput.value);
+
+    const budget = Number($("designerBudget").value);
 
     if (!Number.isFinite(budget) || budget <= 0) return;
 
-    const used = latestGeneratedLines.length
+    const hasGeneratedLines =
+        latestGeneratedLines &&
+        latestGeneratedLines.some(line => line.length > 0);
+
+    const used = hasGeneratedLines
         ? calculateLinesDistance(latestGeneratedLines)
         : 0;
 
     trackUsageMetricElement.textContent =
         used.toFixed(2) + " / " + budget + " km";
+
+    const servedWards = new Set(
+        hasGeneratedLines
+            ? latestGeneratedLines.flat().map(ward => ward.name)
+            : []
+    );
+
+    const unserved = hasGeneratedLines
+        ? cityData.wards.filter(
+            ward => !servedWards.has(ward.name)
+        ).length
+        : cityData.wards.length;
+
+    unservedWardsMetricElement.textContent =
+        hasGeneratedLines
+            ? unserved
+            : "Not generated";
 }
 
 calculateBudgetButton.addEventListener("click", () => {
+
     const budget = Number(trackBudgetInput.value);
 
-    if (!Number.isFinite(budget) || budget <= 0 || budget > 1000) {
+    if (
+        !Number.isFinite(budget) ||
+        budget <= 0 ||
+        budget > 1000
+    ) {
         budgetResult.textContent =
             "Please enter a budget between 1 and 1000 km.";
         return;
     }
 
-    const used = latestGeneratedLines.length
+    const hasGeneratedLines =
+        latestGeneratedLines &&
+        latestGeneratedLines.some(line => line.length > 0);
+
+    const used = hasGeneratedLines
         ? calculateLinesDistance(latestGeneratedLines)
         : 0;
 
     const remaining = budget - used;
+
     budgetResult.replaceChildren();
 
     const heading = document.createElement("h3");
@@ -582,7 +872,8 @@ calculateBudgetButton.addEventListener("click", () => {
         "Remaining Budget: " + remaining.toFixed(2) + " km",
         remaining >= 0
             ? "Status: Within Budget"
-            : "Status: Budget Exceeded by " + Math.abs(remaining).toFixed(2) + " km"
+            : "Status: Budget Exceeded by " +
+              Math.abs(remaining).toFixed(2) + " km"
     ];
 
     budgetResult.appendChild(heading);
@@ -594,13 +885,14 @@ calculateBudgetButton.addEventListener("click", () => {
     });
 
     const note = document.createElement("p");
-    note.textContent = latestGeneratedLines.length
+
+    note.textContent = hasGeneratedLines
         ? "Track usage is estimated from the generated ward sequences."
         : "Generate metro lines first. Until then, estimated track usage is zero.";
 
     budgetResult.appendChild(note);
-    updateTrackUsageMetric();
 });
+
 
 // =========================================
 // 12. NETWORK METRICS
@@ -635,7 +927,7 @@ function updateMetrics() {
         ? calculateLinesDistance(latestGeneratedLines)
         : 0;
 
-    const budget = Number(trackBudgetInput.value) || 0;
+    const budget = Number($("designerBudget").value) || 0;
 
     trackUsageMetricElement.textContent =
         used.toFixed(2) + " / " + budget + " km";
@@ -726,6 +1018,7 @@ draggableMetroMap.addEventListener("dragleave", event => {
 });
 
 draggableMetroMap.addEventListener("drop", event => {
+    const dragStartTime = performance.now();
     const target = event.target.closest(".draggable-station");
     if (!target || !draggedStation || target === draggedStation) return;
 
@@ -760,7 +1053,9 @@ draggableMetroMap.addEventListener("drop", event => {
     updateBarrierDisplay();
     refreshCurrentRoute();
     updateMetrics();
+const recalculationTime = performance.now() - dragStartTime;
 
+console.log("Station Recalculation Time:", recalculationTime.toFixed(2), "ms");
     dragMessage.textContent =
         draggedName + " moved. Network and routes recalculated.";
 });
@@ -833,6 +1128,8 @@ removeBarrierButton.addEventListener("click", () => {
 
 updateBarrierDisplay();
 
+
+
 // =========================================
 // 15. LAYOUT COMPARISON A / B / C
 // =========================================
@@ -862,18 +1159,91 @@ function sortByCombinedPriority(a, b) {
     return scoreB - scoreA;
 }
 
+
+// Budget-aware layout generator
+function buildBudgetAwareLayout(sortedWards, budget) {
+
+    const lines = [[], [], []];
+
+    let currentDistance = 0;
+
+    for (const ward of sortedWards) {
+
+        let bestLines = null;
+        let bestDistance = Infinity;
+
+        // Try adding ward to every line
+        for (let lineIndex = 0; lineIndex < 3; lineIndex++) {
+
+            // Try every possible position in that line
+            for (
+                let position = 0;
+                position <= lines[lineIndex].length;
+                position++
+            ) {
+
+                const candidateLines = lines.map(line => [...line]);
+
+                candidateLines[lineIndex].splice(
+                    position,
+                    0,
+                    ward
+                );
+
+                const candidateDistance =
+                    calculateLinesDistance(candidateLines);
+
+                // Accept only candidates within budget
+                if (
+                    candidateDistance <= budget &&
+                    candidateDistance < bestDistance
+                ) {
+                    bestDistance = candidateDistance;
+                    bestLines = candidateLines;
+                }
+            }
+        }
+
+        // Add ward only when budget permits
+        if (bestLines !== null) {
+            lines.splice(
+                0,
+                lines.length,
+                ...bestLines
+            );
+
+            currentDistance = bestDistance;
+        }
+    }
+
+    return {
+        lines,
+        distance: currentDistance
+    };
+}
+
+
+// Comparison result card
 function createLayoutCard(name, description, lines, budget) {
+
     const card = document.createElement("div");
     card.className = "comparison-card";
 
     const distance = calculateLinesDistance(lines);
-    const served = new Set(lines.flat().map(ward => ward.name));
+
+    
+    const served = new Set(
+    lines.flat().map(ward => ward.name)
+);
+
     const unserved = cityData.wards.length - served.size;
 
     const score = Math.max(
         0,
-        Math.min(100, 100 - unserved * 5 -
-            Math.max(0, distance - budget) * 2)
+        Math.min(
+            100,
+            100 - unserved * 5 - (distance / budget) * 20
+        )
     );
 
     const heading = document.createElement("h3");
@@ -884,7 +1254,8 @@ function createLayoutCard(name, description, lines, budget) {
 
     const scoreText = document.createElement("p");
     scoreText.className = "score";
-    scoreText.textContent = "Prototype score: " + score.toFixed(1) + " / 100";
+    scoreText.textContent =
+        "Prototype score: " + score.toFixed(1) + " / 100";
 
     const distanceText = document.createElement("p");
     distanceText.textContent =
@@ -894,24 +1265,32 @@ function createLayoutCard(name, description, lines, budget) {
     budgetText.textContent = "Budget: " + budget + " km";
 
     const status = document.createElement("p");
+
     status.className = distance <= budget
         ? "status-good"
         : "status-warning";
+
     status.textContent = distance <= budget
         ? "Within budget"
         : "Exceeds budget";
 
     const coverage = document.createElement("p");
-    coverage.textContent =
-        "Unserved wards: " + unserved;
+    coverage.textContent = "Unserved wards: " + unserved;
 
     const lineDetails = document.createElement("div");
 
     lines.forEach((line, index) => {
+
         const p = document.createElement("p");
+
         p.textContent =
             ["Blue", "Green", "Red"][index] + ": " +
-            line.map(ward => ward.name).join(" → ");
+            (
+                line.length > 0
+                    ? line.map(ward => ward.name).join(" → ")
+                    : "No wards assigned"
+            );
+
         lineDetails.appendChild(p);
     });
 
@@ -929,34 +1308,48 @@ function createLayoutCard(name, description, lines, budget) {
     return card;
 }
 
+
+// Generate A / B / C comparisons
 generateComparisonsButton.addEventListener("click", () => {
+
     const budget = Number(comparisonBudget.value);
 
-    if (!Number.isFinite(budget) || budget <= 0 || budget > 1000) {
+    if (
+        !Number.isFinite(budget) ||
+        budget <= 0 ||
+        budget > 1000
+    ) {
         comparisonResults.textContent =
             "Enter a valid comparison budget between 1 and 1000 km.";
+
         return;
     }
 
     comparisonResults.replaceChildren();
 
-    const layoutA = splitIntoThreeLines(
-        [...cityData.wards].sort(sortByPopulation)
+    // Layout A - Population Priority
+    const layoutA = buildBudgetAwareLayout(
+        [...cityData.wards].sort(sortByPopulation),
+        budget
     );
 
-    const layoutB = splitIntoThreeLines(
-        [...cityData.wards].sort(sortByPosition)
+    // Layout B - Position Priority
+    const layoutB = buildBudgetAwareLayout(
+        [...cityData.wards].sort(sortByPosition),
+        budget
     );
 
-    const layoutC = splitIntoThreeLines(
-        [...cityData.wards].sort(sortByCombinedPriority)
+    // Layout C - Combined Priority
+    const layoutC = buildBudgetAwareLayout(
+        [...cityData.wards].sort(sortByCombinedPriority),
+        budget
     );
 
     comparisonResults.appendChild(
         createLayoutCard(
             "Layout A - Population Priority",
-            "Prioritises wards with higher population.",
-            layoutA,
+            "Prioritises wards with higher population using a budget-aware insertion algorithm.",
+            layoutA.lines,
             budget
         )
     );
@@ -964,8 +1357,8 @@ generateComparisonsButton.addEventListener("click", () => {
     comparisonResults.appendChild(
         createLayoutCard(
             "Layout B - Position Priority",
-            "Groups wards according to illustrative map positions.",
-            layoutB,
+            "Groups wards according to illustrative map positions while respecting the budget.",
+            layoutB.lines,
             budget
         )
     );
@@ -973,12 +1366,20 @@ generateComparisonsButton.addEventListener("click", () => {
     comparisonResults.appendChild(
         createLayoutCard(
             "Layout C - Combined Priority",
-            "Combines population priority and illustrative position.",
-            layoutC,
+            "Combines population priority and illustrative position using a budget-aware algorithm.",
+            layoutC.lines,
             budget
         )
     );
+
+    console.log("MetroWeaver Layout Comparison:", {
+        budget,
+        layoutA,
+        layoutB,
+        layoutC
+    });
 });
+
 
 // =========================================
 // 16. INITIAL PAGE
@@ -987,3 +1388,415 @@ generateComparisonsButton.addEventListener("click", () => {
 showPage("register");
 
 console.log("MetroWeaver initialized successfully.");
+
+/* =========================================
+   CLASSMATE LAYOUT TESTING
+========================================= */
+
+// 1. Find a ward by its name
+function mwFindClassmateWard(name) {
+    return cityData.wards.find(
+        ward => ward.name.toLowerCase() === name.trim().toLowerCase()
+    );
+}
+
+// 2. Calculate distance between two wards
+function mwClassmateDistance(wardA, wardB) {
+    const dx = wardA.mapX - wardB.mapX;
+    const dy = wardA.mapY - wardB.mapY;
+
+    const mapDistance = Math.sqrt(dx * dx + dy * dy);
+
+    return mapDistance * cityData.designerSettings.distancePerMapUnitKm;
+}
+
+// 3. Calculate total distance of one metro line
+function mwCalculateClassmateLineDistance(wards) {
+    let totalDistance = 0;
+
+    for (let i = 0; i < wards.length - 1; i++) {
+        totalDistance += mwClassmateDistance(
+            wards[i],
+            wards[i + 1]
+        );
+    }
+
+    return totalDistance;
+}
+
+// 4. Read and validate a classmate's ward sequence
+function mwReadClassmateLine(inputId) {
+    const input = document.getElementById(inputId).value;
+
+    if (!input.trim()) {
+        return [];
+    }
+
+    const names = input.split(",").map(name => name.trim());
+
+    const wards = [];
+
+    for (const name of names) {
+        const ward = mwFindClassmateWard(name);
+
+        if (!ward) {
+            throw new Error("Ward not found: " + name);
+        }
+
+        wards.push(ward);
+    }
+
+    return wards;
+}
+
+// 5. Classmate layout testing button
+document.getElementById("testClassmateLayout").addEventListener(
+    "click",
+    function () {
+        const result = document.getElementById("classmateTestResult");
+
+        try {
+            const classmateName =
+                document.getElementById("classmateName").value.trim();
+
+            const budget = Number(
+                document.getElementById("classmateBudget").value
+            );
+
+            if (!classmateName) {
+                throw new Error("Please enter the classmate name.");
+            }
+
+            if (!Number.isFinite(budget) || budget <= 0) {
+                throw new Error("Please enter a valid track budget.");
+            }
+
+            const blue = mwReadClassmateLine("classmateBlueLine");
+            const green = mwReadClassmateLine("classmateGreenLine");
+            const red = mwReadClassmateLine("classmateRedLine");
+
+// Generate automatic layout using the same budget
+generatePopulationDesign(budget);
+
+// Get automatic layout data
+const automaticLines = latestGeneratedLines;
+
+const automaticDistance = calculateLinesDistance(
+    automaticLines
+);
+
+const automaticCoveredWards = new Set();
+
+automaticLines.forEach(line => {
+    line.forEach(ward => {
+        automaticCoveredWards.add(ward.name);
+    });
+});
+
+const automaticUnservedCount =
+    cityData.wards.length - automaticCoveredWards.size;
+
+
+            const allLines = [blue, green, red];
+
+            if (allLines.every(line => line.length < 2)) {
+                throw new Error(
+                    "Enter at least two wards in one metro line."
+                );
+            }
+
+            const totalDistance = allLines.reduce(
+                (total, line) =>
+                    total + mwCalculateClassmateLineDistance(line),
+                0
+            );
+
+            const coveredWards = new Set();
+
+            allLines.forEach(line => {
+                line.forEach(ward => coveredWards.add(ward.name));
+            });
+
+            const unservedWards = cityData.wards
+                .filter(ward => !coveredWards.has(ward.name))
+                .map(ward => ward.name);
+
+            const budgetUsed = (totalDistance / budget) * 100;
+
+            const testData = {
+                name: classmateName,
+                budget: budget,
+                blue: blue.map(ward => ward.name),
+                green: green.map(ward => ward.name),
+                red: red.map(ward => ward.name),
+                totalDistance: totalDistance,
+                coveredCount: coveredWards.size,
+                unservedCount: unservedWards.length,
+                unservedWards: unservedWards,
+                
+budgetExceeded: totalDistance > budget,
+
+// Automatic layout comparison data
+automaticDistance: automaticDistance,
+automaticCoveredCount: automaticCoveredWards.size,
+automaticUnservedCount: automaticUnservedCount,
+
+distanceDifference: totalDistance - automaticDistance,
+coverageDifference: coveredWards.size - automaticCoveredWards.size,
+
+date: new Date().toLocaleString()
+
+            };
+
+            result.innerHTML = `
+                <h3>Classmate Layout Results</h3>
+
+                <p><strong>Name:</strong> ${testData.name}</p>
+
+                <p><strong>Track Budget:</strong>
+                    ${budget.toFixed(2)} km
+                </p>
+
+                <p><strong>Estimated Track Used:</strong>
+                    ${totalDistance.toFixed(2)} km
+                </p>
+
+                <p><strong>Budget Usage:</strong>
+                    ${budgetUsed.toFixed(2)}%
+                </p>
+
+                <p><strong>Covered Wards:</strong>
+                    ${coveredWards.size} / ${cityData.wards.length}
+                </p>
+
+                <p><strong>Unserved Wards:</strong>
+                    ${unservedWards.length}
+                </p>
+
+                <p><strong>Budget Status:</strong>
+                    ${totalDistance <= budget
+                        ? "Within Budget"
+                        : "Budget Exceeded"}
+                </p>
+
+<p><strong>Automatic Layout Track Used:</strong>
+    ${automaticDistance.toFixed(2)} km
+</p>
+
+<p><strong>Automatic Layout Covered Wards:</strong>
+    ${automaticCoveredWards.size} / ${cityData.wards.length}
+</p>
+
+<p><strong>Automatic Layout Unserved Wards:</strong>
+    ${automaticUnservedCount}
+</p>
+
+<hr>
+
+<h4>Classmate vs Automatic Layout</h4>
+
+<p><strong>Track Distance Difference:</strong>
+    ${(totalDistance - automaticDistance).toFixed(2)} km
+</p>
+
+<p><strong>Ward Coverage Difference:</strong>
+    ${coveredWards.size - automaticCoveredWards.size} wards
+</p>
+
+
+                <p><strong>Unserved Ward Names:</strong>
+                    ${unservedWards.length
+                        ? unservedWards.join(", ")
+                        : "None"}
+                </p>
+            `;
+
+            const savedLayouts = JSON.parse(
+                localStorage.getItem("metroWeaverClassmateLayouts") || "[]"
+            );
+
+            
+const existingIndex = savedLayouts.findIndex(
+    layout =>
+        layout.name.trim().toLowerCase() ===
+        testData.name.trim().toLowerCase()
+);
+
+if (existingIndex !== -1) {
+    savedLayouts[existingIndex] = testData;
+} else {
+    savedLayouts.push(testData);
+}
+
+localStorage.setItem(
+    "metroWeaverClassmateLayouts",
+    JSON.stringify(savedLayouts.slice(-5))
+);
+
+mwDisplaySavedClassmateLayouts();
+
+
+            localStorage.setItem(
+                "metroWeaverClassmateLayouts",
+                JSON.stringify(savedLayouts.slice(-5))
+            );
+
+            mwDisplaySavedClassmateLayouts();
+
+        } catch (error) {
+            result.innerHTML = `
+                <p style="color: red;">
+                    ${error.message}
+                </p>
+            `;
+        }
+    }
+);
+
+// 6. Display saved classmate layouts
+function mwDisplaySavedClassmateLayouts() {
+    const container = document.getElementById("savedClassmateLayouts");
+
+    const savedLayouts = JSON.parse(
+        localStorage.getItem("metroWeaverClassmateLayouts") || "[]"
+    );
+
+    if (savedLayouts.length === 0) {
+        container.textContent = "No classmate layouts saved yet.";
+        return;
+    }
+
+    container.innerHTML = savedLayouts.map((layout, index) => `
+        <div class="classmate-saved-item">
+            <h4>${index + 1}. ${layout.name}</h4>
+            <p>Track Used: ${layout.totalDistance.toFixed(2)} km</p>
+            <p>Covered Wards: ${layout.coveredCount}</p>
+            <p>Unserved Wards: ${layout.unservedCount}</p>
+
+<p>Automatic Track Used:
+    ${layout.automaticDistance !== undefined
+        ? layout.automaticDistance.toFixed(2) + " km"
+        : "Not available"}
+</p>
+
+<p>Automatic Covered Wards:
+    ${layout.automaticCoveredCount !== undefined
+        ? layout.automaticCoveredCount
+        : "Not available"}
+</p>
+
+<p>Distance Difference:
+    ${layout.distanceDifference !== undefined
+        ? layout.distanceDifference.toFixed(2) + " km"
+        : "Not available"}
+</p>
+
+            <p>Budget: ${layout.budgetExceeded
+                ? "Exceeded"
+                : "Within Budget"}</p>
+
+<button
+    type="button"
+    onclick="mwDeleteClassmateLayout(${index})"
+>
+    Delete
+</button>
+
+        </div>
+    `).join("");
+}
+
+function mwDeleteClassmateLayout(index) {
+    const savedLayouts = JSON.parse(
+        localStorage.getItem("metroWeaverClassmateLayouts") || "[]"
+    );
+
+    if (index < 0 || index >= savedLayouts.length) {
+        return;
+    }
+
+    savedLayouts.splice(index, 1);
+
+    localStorage.setItem(
+        "metroWeaverClassmateLayouts",
+        JSON.stringify(savedLayouts)
+    );
+
+    mwDisplaySavedClassmateLayouts();
+
+    console.log("Classmate layout deleted successfully.");
+}
+
+// 7. Load saved layouts when the page opens
+mwDisplaySavedClassmateLayouts();
+
+/* =========================================
+   CLASSMATE WARD DROPDOWN SELECTORS
+========================================= */
+
+function mwInitializeWardSelectors() {
+
+    const lineConfigs = [
+        {
+            selectId: "classmateBlueWardSelect",
+            textareaId: "classmateBlueLine",
+            buttonId: "addBlueWard"
+        },
+        {
+            selectId: "classmateGreenWardSelect",
+            textareaId: "classmateGreenLine",
+            buttonId: "addGreenWard"
+        },
+        {
+            selectId: "classmateRedWardSelect",
+            textareaId: "classmateRedLine",
+            buttonId: "addRedWard"
+        }
+    ];
+
+    lineConfigs.forEach(config => {
+
+        const select = document.getElementById(config.selectId);
+        const textarea = document.getElementById(config.textareaId);
+        const button = document.getElementById(config.buttonId);
+
+        if (!select || !textarea || !button) return;
+
+        cityData.wards.forEach(ward => {
+            const option = document.createElement("option");
+
+            option.value = ward.name;
+            option.textContent = ward.name;
+
+            select.appendChild(option);
+        });
+
+        button.addEventListener("click", function () {
+
+            const wardName = select.value;
+
+            if (!wardName) {
+                alert("Please select a ward first.");
+                return;
+            }
+
+            const currentWards = textarea.value
+                .split(",")
+                .map(name => name.trim())
+                .filter(Boolean);
+
+            if (currentWards.includes(wardName)) {
+                alert("This ward is already added to this line.");
+                return;
+            }
+
+            currentWards.push(wardName);
+
+            textarea.value = currentWards.join(", ");
+
+            select.value = "";
+        });
+    });
+}
+
+mwInitializeWardSelectors();

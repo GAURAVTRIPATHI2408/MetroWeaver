@@ -199,8 +199,104 @@
             <button type="button" id="generateComparisons">Generate Layouts A, B and C</button>
             <div id="comparisonResults" class="comparison-grid"></div>
         </section>
+
+        </section>
+
+        <!-- =========================================
+             CLASSMATE LAYOUT TESTING
+        ========================================= -->
+
+        <section id="classmateLayoutSection" class="route-card">
+
+            <h2>Classmate Layout Testing</h2>
+
+            <p class="subtitle">
+                Enter routes designed by classmates on paper
+                and compare them with the automatic MetroWeaver design.
+            </p>
+
+            <div class="notice">
+                Enter administrative ward names separated by commas.
+                Example: A Ward, B Ward, C Ward.
+            </div>
+
+            <label for="classmateName">Classmate Name</label>
+            <input
+                type="text"
+                id="classmateName"
+                placeholder="Enter classmate name"
+            >
+
+            <label for="classmateBudget">Track Budget (km)</label>
+            <input
+                type="number"
+                id="classmateBudget"
+                min="1"
+                max="1000"
+                value="100"
+            >
+
+           <label for="classmateBlueWardSelect">Blue Line - Select Ward</label>
+
+<select id="classmateBlueWardSelect">
+    <option value="">Choose Blue Line Ward</option>
+</select>
+
+<button type="button" id="addBlueWard">Add Ward</button>
+
+<textarea
+    id="classmateBlueLine"
+    rows="3"
+    readonly
+    placeholder="Selected wards will appear here"
+></textarea>
+
+           <label for="classmateGreenWardSelect">Green Line - Select Ward</label>
+
+<select id="classmateGreenWardSelect">
+    <option value="">Choose Green Line Ward</option>
+</select>
+
+<button type="button" id="addGreenWard">Add Ward</button>
+
+<textarea
+    id="classmateGreenLine"
+    rows="3"
+    readonly
+    placeholder="Selected wards will appear here"
+></textarea>
+
+           <label for="classmateRedWardSelect">Red Line - Select Ward</label>
+
+<select id="classmateRedWardSelect">
+    <option value="">Choose Red Line Ward</option>
+</select>
+
+<button type="button" id="addRedWard">Add Ward</button>
+
+<textarea
+    id="classmateRedLine"
+    rows="3"
+    readonly
+    placeholder="Selected wards will appear here"
+></textarea>
+
+            <button type="button" id="testClassmateLayout">
+                Compare with Automatic Layout
+            </button>
+
+            <div id="classmateTestResult" class="result-panel"></div>
+
+            <h3>Saved Classmate Layouts</h3>
+
+            <div id="savedClassmateLayouts" class="result-panel">
+                No classmate layouts saved yet.
+            </div>
+
+        </section>
     </section>
 </main>
+
 
 <footer>
     <p>MetroWeaver | Mumbai Metro Line Designer</p>
