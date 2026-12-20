@@ -51,7 +51,33 @@ const cityData = {
         { name: "S Ward", population: 743783, mapX: 35, mapY: 75 },
         { name: "T Ward", population: 341463, mapX: 55, mapY: 75 }
     ],
+// ============================================
+// 20 MUMBAI NEIGHBOURHOODS
+// Schematic 2D map positions (not GPS)
+// ============================================
 
+neighbourhoods: [
+    { name: "Colaba", mapX: 15, mapY: 90 },
+    { name: "Fort", mapX: 25, mapY: 85 },
+    { name: "Byculla", mapX: 35, mapY: 80 },
+    { name: "Dadar", mapX: 45, mapY: 70 },
+    { name: "Mahim", mapX: 35, mapY: 65 },
+    { name: "Bandra", mapX: 45, mapY: 60 },
+    { name: "Khar", mapX: 35, mapY: 55 },
+    { name: "Santacruz", mapX: 50, mapY: 50 },
+    { name: "Vile Parle", mapX: 40, mapY: 45 },
+    { name: "Andheri", mapX: 55, mapY: 40 },
+    { name: "Jogeshwari", mapX: 45, mapY: 35 },
+    { name: "Goregaon", mapX: 60, mapY: 32 },
+    { name: "Malad", mapX: 50, mapY: 27 },
+    { name: "Kandivali", mapX: 65, mapY: 23 },
+    { name: "Borivali", mapX: 55, mapY: 18 },
+    { name: "Dahisar", mapX: 70, mapY: 12 },
+    { name: "Kurla", mapX: 75, mapY: 60 },
+    { name: "Ghatkopar", mapX: 85, mapY: 48 },
+    { name: "Chembur", mapX: 80, mapY: 70 },
+    { name: "Powai", mapX: 75, mapY: 35 }
+],
     // Designer configuration
     designerSettings: {
         numberOfLines: 3,

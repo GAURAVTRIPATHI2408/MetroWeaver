@@ -429,3 +429,232 @@ footer {
         align-items: flex-start;
     }
 }
+/* =================================
+   METROWEAVER - INTERACTIVE CITY MAP
+================================= */
+
+#city-map-section {
+    width: 95%;
+    margin: 30px auto;
+    padding: 20px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
+}
+
+#city-map-section h2 {
+    text-align: center;
+    margin-bottom: 20px;
+    color: #1e293b;
+}
+
+#cityMap {
+    width: 100%;
+    height: 600px;
+    background: #e8f1f5;
+    border: 2px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+}
+/* =================================
+   NEIGHBOURHOOD MAP MARKERS
+================================= */
+
+#cityMap {
+    position: relative;
+}
+
+.neighbourhood-marker {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    z-index: 5;
+}
+
+.neighbourhood-dot {
+    width: 13px;
+    height: 13px;
+    background: #e63946;
+    border: 2px solid white;
+    border-radius: 50%;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.neighbourhood-name {
+    margin-top: 4px;
+    padding: 3px 6px;
+    background: white;
+    color: #1e293b;
+    font-size: 11px;
+    font-weight: bold;
+    border-radius: 4px;
+    white-space: nowrap;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+.neighbourhood-marker:hover {
+    z-index: 20;
+}
+
+.neighbourhood-marker:hover .neighbourhood-dot {
+    background: #2563eb;
+    transform: scale(1.4);
+}
+
+.neighbourhood-marker:hover .neighbourhood-name {
+    background: #1e293b;
+    color: white;
+}
+/* =================================
+   METRO STATION MARKERS
+================================= */
+
+.metro-station-marker {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    z-index: 10;
+}
+
+.metro-station-dot {
+    width: 11px;
+    height: 11px;
+    background: #2563eb;
+    border: 2px solid white;
+    border-radius: 50%;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+}
+
+.metro-station-name {
+    margin-top: 3px;
+    padding: 3px 5px;
+    background: #1e293b;
+    color: white;
+    font-size: 10px;
+    font-weight: bold;
+    border-radius: 4px;
+    white-space: nowrap;
+}
+
+.metro-station-marker:hover {
+    z-index: 25;
+}
+
+.metro-station-marker:hover .metro-station-dot {
+    background: #f59e0b;
+    transform: scale(1.5);
+}
+/* =================================
+   MAP LEGEND DESIGN
+================================= */
+
+#mapLegend {
+    margin-top: 15px;
+    padding: 15px;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 15px;
+}
+
+#mapLegend h3 {
+    width: 100%;
+    color: #1e293b;
+    font-size: 16px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #334155;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+.legend-dot {
+    width: 12px;
+    height: 12px;
+    border: 2px solid white;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.neighbourhood-legend {
+    background: #e63946;
+}
+
+.station-legend {
+    background: #2563eb;
+}
+
+.legend-line {
+    width: 28px;
+    height: 5px;
+    display: inline-block;
+    border-radius: 5px;
+}
+
+.blue-legend {
+    background: #2563eb;
+}
+
+.green-legend {
+    background: #16a34a;
+}
+
+.red-legend {
+    background: #dc2626;
+}
+/* =================================
+   DRAGGABLE METRO STATIONS
+================================= */
+
+.metro-station-marker {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.metro-station-marker:active {
+    cursor: grabbing;
+}
+.metro-station-marker {
+    pointer-events: auto;
+    touch-action: none;
+    user-select: none;
+    cursor: grab;
+}
+
+.metro-station-marker:active {
+    cursor: grabbing;
+}
+
+.metro-station-dot,
+.metro-station-name {
+    pointer-events: none;
+}
+/* =================================
+   STATION DRAG STATUS MESSAGE
+================================= */
+
+#dragStatus {
+    margin-top: 12px;
+    padding: 12px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    text-align: center;
+}

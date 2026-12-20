@@ -6,6 +6,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MetroWeaver - Mumbai Metro Line Designer</title>
     <link rel="stylesheet" href="style.css">
+    <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
 </head>
 <body>
 
@@ -89,6 +93,48 @@
             </p>
             <div id="draggableMetroMap" class="map"></div>
             <p id="dragMessage" class="message" aria-live="polite"></p>
+            <!-- Interactive 2D City Map -->
+<section id="city-map-section">
+
+    <h2>Mumbai Interactive City Map</h2>
+
+    <div id="cityMap"></div>
+
+    <div id="dragStatus">
+        Metro Station ko drag karke move karein.
+    </div>
+
+    <div id="mapLegend">
+        <h3>Map Legend</h3>
+
+        <div class="legend-item">
+            <span class="legend-dot neighbourhood-legend"></span>
+            Neighbourhood
+        </div>
+
+        <div class="legend-item">
+            <span class="legend-dot station-legend"></span>
+            Metro Station
+        </div>
+
+        <div class="legend-item">
+            <span class="legend-line blue-legend"></span>
+            Blue Metro Line
+        </div>
+
+        <div class="legend-item">
+            <span class="legend-line green-legend"></span>
+            Green Metro Line
+        </div>
+
+        <div class="legend-item">
+            <span class="legend-line red-legend"></span>
+            Red Metro Line
+        </div>
+
+    </div>
+
+</section>
         </section>
 
         <!-- BARRIERS -->
@@ -285,9 +331,17 @@
             </button>
 
             <div id="classmateTestResult" class="result-panel"></div>
-
+<button type="button" id="saveClassmateLayout">
+    Save Layout
+</button>
             <h3>Saved Classmate Layouts</h3>
-
+<div class="saved-layout-search">
+    <input
+        type="text"
+        id="searchClassmateLayout"
+        placeholder="Search classmate layout by name..."
+    >
+</div>
             <div id="savedClassmateLayouts" class="result-panel">
                 No classmate layouts saved yet.
             </div>
@@ -303,6 +357,7 @@
 </footer>
 
 <script src="cityData.js"></script>
+<script src="stationCoordinates.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

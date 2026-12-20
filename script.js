@@ -38,7 +38,56 @@ function addStation(station) {
 function connectionKey(a, b) {
     return [a, b].sort().join("|");
 }
+function connectionKey(a, b) {
+    return [a, b].sort().join("|");
+}
 
+// Metro Station Map Positions
+const metroStationMapPositions = {
+    "Andheri": { x: 55, y: 40 },
+    "Bandra": { x: 45, y: 60 },
+    "Dadar": { x: 45, y: 70 },
+    "CSMT": { x: 25, y: 85 },
+
+    "Thane": { x: 90, y: 20 },
+    "Ghatkopar": { x: 85, y: 48 },
+    "Kurla": { x: 75, y: 60 },
+    "Churchgate": { x: 15, y: 90 },
+
+    "Borivali": { x: 55, y: 18 },
+    "Malad": { x: 50, y: 27 },
+    "Andheri East": { x: 62, y: 40 },
+    "Airport": { x: 68, y: 45 }
+};
+
+// Calculate Travel Time
+function calculateTravelTime(a, b) {
+    const posA = metroStationMapPositions[a];
+    const posB = metroStationMapPositions[b];
+
+    if (!posA || !posB) return 5;
+
+    const distance = Math.hypot(
+        posB.x - posA.x,
+        posB.y - posA.y
+    );
+
+    return Math.max(2, Math.round(distance * 0.2 + 2));
+}
+function calculateTravelTime(a, b) {
+
+    const posA = metroStationMapPositions[a];
+    const posB = metroStationMapPositions[b];
+
+    if (!posA || !posB) return 5;
+
+    const distance = Math.hypot(
+        posB.x - posA.x,
+        posB.y - posA.y
+    );
+
+    return Math.max(2, Math.round(distance * 0.2 + 2));
+}
 function addConnection(a, b, time, line) {
     addStation(a);
     addStation(b);
@@ -52,14 +101,34 @@ function buildGraph() {
 
     Object.entries(metroLines).forEach(([key, stations]) => {
         for (let i = 0; i < stations.length - 1; i++) {
-            addConnection(stations[i], stations[i + 1], 5, lineLabels[key]);
+            const time = calculateTravelTime(
+    stations[i],
+    stations[i + 1]
+);
+
+addConnection(
+    stations[i],
+    stations[i + 1],
+    time,
+    lineLabels[key]
+);
         }
     });
 
-    // Illustrative interchange connections.
-    addConnection("Andheri", "Andheri East", 4, "Interchange");
-    addConnection("Andheri East", "Ghatkopar", 6, "Interchange");
+   // Illustrative interchange connections.
+addConnection(
+    "Andheri",
+    "Andheri East",
+    calculateTravelTime("Andheri", "Andheri East"),
+    "Interchange"
+);
 
+addConnection(
+    "Andheri East",
+    "Ghatkopar",
+    calculateTravelTime("Andheri East", "Ghatkopar"),
+    "Interchange"
+);
     console.log("Metro graph rebuilt:", graph);
 }
 
@@ -786,7 +855,7 @@ function generatePopulationDesign(budget) {
 generateMetroLinesButton.addEventListener("click", () => {
     console.log("Generate Metro Lines button clicked!");
 
-    const budget = Number($("trackBudget").value);
+    const budget = Number($("designerBudget").value);
 
     if (!Number.isFinite(budget) || budget <= 0 || budget > 1000) {
         generatedMetroLinesContainer.textContent =
@@ -1094,6 +1163,7 @@ function updateBarrierDisplay() {
     });
 }
 
+
 function refreshCurrentRoute() {
     if (startStation.value && endStation.value &&
         startStation.value !== endStation.value) {
@@ -1103,7 +1173,10 @@ function refreshCurrentRoute() {
 
 addBarrierButton.addEventListener("click", () => {
     const [a, b] = barrierConnection.value.split("|");
-    const exists = graph[a]?.some(edge => edge.station === b);
+
+    const exists =
+        graph[a]?.some(edge => edge.station === b) ||
+        graph[b]?.some(edge => edge.station === a);
 
     if (!exists) {
         barrierResult.textContent =
@@ -1112,6 +1185,7 @@ addBarrierButton.addEventListener("click", () => {
     }
 
     blockedConnections.add(connectionKey(a, b));
+
     updateBarrierDisplay();
     refreshCurrentRoute();
     updateMetrics();
@@ -1119,6 +1193,7 @@ addBarrierButton.addEventListener("click", () => {
 
 removeBarrierButton.addEventListener("click", () => {
     const [a, b] = barrierConnection.value.split("|");
+
     blockedConnections.delete(connectionKey(a, b));
 
     updateBarrierDisplay();
@@ -1449,271 +1524,488 @@ function mwReadClassmateLine(inputId) {
     return wards;
 }
 
-// 5. Classmate layout testing button
-document.getElementById("testClassmateLayout").addEventListener(
-    "click",
-    function () {
-        const result = document.getElementById("classmateTestResult");
 
-        try {
-            const classmateName =
-                document.getElementById("classmateName").value.trim();
+/* =========================================
+   16. CLASSMATE LAYOUT TESTING
+========================================= */
 
-            const budget = Number(
-                document.getElementById("classmateBudget").value
-            );
+let latestClassmateTestData = null;
 
-            if (!classmateName) {
-                throw new Error("Please enter the classmate name.");
-            }
-
-            if (!Number.isFinite(budget) || budget <= 0) {
-                throw new Error("Please enter a valid track budget.");
-            }
-
-            const blue = mwReadClassmateLine("classmateBlueLine");
-            const green = mwReadClassmateLine("classmateGreenLine");
-            const red = mwReadClassmateLine("classmateRedLine");
-
-// Generate automatic layout using the same budget
-generatePopulationDesign(budget);
-
-// Get automatic layout data
-const automaticLines = latestGeneratedLines;
-
-const automaticDistance = calculateLinesDistance(
-    automaticLines
-);
-
-const automaticCoveredWards = new Set();
-
-automaticLines.forEach(line => {
-    line.forEach(ward => {
-        automaticCoveredWards.add(ward.name);
-    });
-});
-
-const automaticUnservedCount =
-    cityData.wards.length - automaticCoveredWards.size;
-
-
-            const allLines = [blue, green, red];
-
-            if (allLines.every(line => line.length < 2)) {
-                throw new Error(
-                    "Enter at least two wards in one metro line."
-                );
-            }
-
-            const totalDistance = allLines.reduce(
-                (total, line) =>
-                    total + mwCalculateClassmateLineDistance(line),
-                0
-            );
-
-            const coveredWards = new Set();
-
-            allLines.forEach(line => {
-                line.forEach(ward => coveredWards.add(ward.name));
-            });
-
-            const unservedWards = cityData.wards
-                .filter(ward => !coveredWards.has(ward.name))
-                .map(ward => ward.name);
-
-            const budgetUsed = (totalDistance / budget) * 100;
-
-            const testData = {
-                name: classmateName,
-                budget: budget,
-                blue: blue.map(ward => ward.name),
-                green: green.map(ward => ward.name),
-                red: red.map(ward => ward.name),
-                totalDistance: totalDistance,
-                coveredCount: coveredWards.size,
-                unservedCount: unservedWards.length,
-                unservedWards: unservedWards,
-                
-budgetExceeded: totalDistance > budget,
-
-// Automatic layout comparison data
-automaticDistance: automaticDistance,
-automaticCoveredCount: automaticCoveredWards.size,
-automaticUnservedCount: automaticUnservedCount,
-
-distanceDifference: totalDistance - automaticDistance,
-coverageDifference: coveredWards.size - automaticCoveredWards.size,
-
-date: new Date().toLocaleString()
-
-            };
-
-            result.innerHTML = `
-                <h3>Classmate Layout Results</h3>
-
-                <p><strong>Name:</strong> ${testData.name}</p>
-
-                <p><strong>Track Budget:</strong>
-                    ${budget.toFixed(2)} km
-                </p>
-
-                <p><strong>Estimated Track Used:</strong>
-                    ${totalDistance.toFixed(2)} km
-                </p>
-
-                <p><strong>Budget Usage:</strong>
-                    ${budgetUsed.toFixed(2)}%
-                </p>
-
-                <p><strong>Covered Wards:</strong>
-                    ${coveredWards.size} / ${cityData.wards.length}
-                </p>
-
-                <p><strong>Unserved Wards:</strong>
-                    ${unservedWards.length}
-                </p>
-
-                <p><strong>Budget Status:</strong>
-                    ${totalDistance <= budget
-                        ? "Within Budget"
-                        : "Budget Exceeded"}
-                </p>
-
-<p><strong>Automatic Layout Track Used:</strong>
-    ${automaticDistance.toFixed(2)} km
-</p>
-
-<p><strong>Automatic Layout Covered Wards:</strong>
-    ${automaticCoveredWards.size} / ${cityData.wards.length}
-</p>
-
-<p><strong>Automatic Layout Unserved Wards:</strong>
-    ${automaticUnservedCount}
-</p>
-
-<hr>
-
-<h4>Classmate vs Automatic Layout</h4>
-
-<p><strong>Track Distance Difference:</strong>
-    ${(totalDistance - automaticDistance).toFixed(2)} km
-</p>
-
-<p><strong>Ward Coverage Difference:</strong>
-    ${coveredWards.size - automaticCoveredWards.size} wards
-</p>
-
-
-                <p><strong>Unserved Ward Names:</strong>
-                    ${unservedWards.length
-                        ? unservedWards.join(", ")
-                        : "None"}
-                </p>
-            `;
-
-            const savedLayouts = JSON.parse(
-                localStorage.getItem("metroWeaverClassmateLayouts") || "[]"
-            );
-
-            
-const existingIndex = savedLayouts.findIndex(
-    layout =>
-        layout.name.trim().toLowerCase() ===
-        testData.name.trim().toLowerCase()
-);
-
-if (existingIndex !== -1) {
-    savedLayouts[existingIndex] = testData;
-} else {
-    savedLayouts.push(testData);
+// Find ward by name
+function mwFindClassmateWard(name) {
+    return cityData.wards.find(
+        ward => ward.name.trim().toLowerCase() ===
+        name.trim().toLowerCase()
+    );
 }
 
-localStorage.setItem(
-    "metroWeaverClassmateLayouts",
-    JSON.stringify(savedLayouts.slice(-5))
+// Calculate distance between two wards
+function mwClassmateDistance(wardA, wardB) {
+    const dx = wardA.mapX - wardB.mapX;
+    const dy = wardA.mapY - wardB.mapY;
+
+    const mapDistance = Math.sqrt(dx * dx + dy * dy);
+
+    return mapDistance *
+        cityData.designerSettings.distancePerMapUnitKm;
+}
+
+// Calculate total distance of a metro line
+function mwCalculateClassmateLineDistance(wards) {
+    let distance = 0;
+
+    for (let i = 0; i < wards.length - 1; i++) {
+        distance += mwClassmateDistance(
+            wards[i],
+            wards[i + 1]
+        );
+    }
+
+    return distance;
+}
+
+// Read wards entered in a line textarea
+function mwReadClassmateLine(inputId) {
+    const input = document.getElementById(inputId);
+
+    const names = input.value
+        .split(",")
+        .map(name => name.trim())
+        .filter(name => name !== "");
+
+    const wards = names.map(name => {
+        const ward = mwFindClassmateWard(name);
+
+        if (!ward) {
+            throw new Error("Ward not found: " + name);
+        }
+
+        return ward;
+    });
+
+    const uniqueNames = new Set(
+        wards.map(ward => ward.name.toLowerCase())
+    );
+
+    if (uniqueNames.size !== wards.length) {
+        throw new Error("Same ward cannot be added twice in one line.");
+    }
+
+    return wards;
+}
+
+// Add ward selectors
+function mwInitializeWardSelectors() {
+    const selectors = [
+        "classmateBlueWardSelect",
+        "classmateGreenWardSelect",
+        "classmateRedWardSelect"
+    ];
+
+    selectors.forEach(id => {
+        const select = document.getElementById(id);
+
+        if (!select) return;
+
+        select.innerHTML =
+            '<option value="">Select Ward</option>';
+
+        cityData.wards.forEach(ward => {
+            const option = document.createElement("option");
+            option.value = ward.name;
+            option.textContent = ward.name;
+            select.appendChild(option);
+        });
+    });
+}
+
+// Add selected ward to its line
+function mwAddWardToLine(selectId, textareaId) {
+    const select = document.getElementById(selectId);
+    const textarea = document.getElementById(textareaId);
+
+    if (!select || !textarea) return;
+
+    const wardName = select.value;
+
+    if (!wardName) {
+        alert("Please select a ward first.");
+        return;
+    }
+
+    const existingNames = textarea.value
+        .split(",")
+        .map(name => name.trim().toLowerCase());
+
+    if (existingNames.includes(wardName.toLowerCase())) {
+        alert("This ward is already added.");
+        return;
+    }
+
+    textarea.value +=
+        (textarea.value.trim() ? ", " : "") + wardName;
+
+    select.value = "";
+}
+
+// Connect Add Ward buttons
+document.getElementById("addBlueWard")?.addEventListener(
+    "click",
+    () => mwAddWardToLine(
+        "classmateBlueWardSelect",
+        "classmateBlueLine"
+    )
 );
 
-mwDisplaySavedClassmateLayouts();
+document.getElementById("addGreenWard")?.addEventListener(
+    "click",
+    () => mwAddWardToLine(
+        "classmateGreenWardSelect",
+        "classmateGreenLine"
+    )
+);
 
+document.getElementById("addRedWard")?.addEventListener(
+    "click",
+    () => mwAddWardToLine(
+        "classmateRedWardSelect",
+        "classmateRedLine"
+    )
+);
 
-            localStorage.setItem(
-                "metroWeaverClassmateLayouts",
-                JSON.stringify(savedLayouts.slice(-5))
+// Compare classmate layout
+document.getElementById("testClassmateLayout")
+    ?.addEventListener("click", function () {
+
+    const result = document.getElementById(
+        "classmateTestResult"
+    );
+
+    try {
+        const name = document.getElementById(
+            "classmateName"
+        ).value.trim();
+
+        const budget = Number(
+            document.getElementById("classmateBudget").value
+        );
+
+        if (!name || !budget || budget <= 0) {
+            alert("Please enter classmate name and valid budget.");
+            return;
+        }
+
+        const blue = mwReadClassmateLine("classmateBlueLine");
+        const green = mwReadClassmateLine("classmateGreenLine");
+        const red = mwReadClassmateLine("classmateRedLine");
+
+        if (
+            blue.length < 2 ||
+            green.length < 2 ||
+            red.length < 2
+        ) {
+            alert("Please add at least 2 wards in each metro line.");
+            return;
+        }
+
+        const allLines = [blue, green, red];
+
+        const allWards = allLines.flat();
+
+        const coveredNames = [
+            ...new Set(
+                allWards.map(ward => ward.name)
+            )
+        ];
+
+        const unservedWards = cityData.wards
+            .filter(ward =>
+                !coveredNames.some(
+                    name => name.toLowerCase() ===
+                    ward.name.toLowerCase()
+                )
+            )
+            .map(ward => ward.name);
+
+        const totalDistance = allLines.reduce(
+            (total, line) =>
+                total + mwCalculateClassmateLineDistance(line),
+            0
+        );
+
+        // Generate automatic layout for comparison
+        generatePopulationDesign(budget);
+
+        const automaticLines = latestGeneratedLines.map(
+            line => [...line]
+        );
+
+        const automaticDistance =
+            calculateLinesDistance(automaticLines);
+
+        const automaticCoveredNames = [
+            ...new Set(
+                automaticLines.flat().map(ward => ward.name)
+            )
+        ];
+
+        const automaticUnservedWards = cityData.wards
+            .filter(ward =>
+                !automaticCoveredNames.some(
+                    name => name.toLowerCase() ===
+                    ward.name.toLowerCase()
+                )
             );
 
-            mwDisplaySavedClassmateLayouts();
+        const testData = {
+            name,
+            budget,
+            blue: blue.map(ward => ward.name),
+            green: green.map(ward => ward.name),
+            red: red.map(ward => ward.name),
+            totalDistance,
+            coveredCount: coveredNames.length,
+            unservedCount: unservedWards.length,
+            unservedWards,
+            budgetExceeded: totalDistance > budget,
+            automaticDistance,
+            automaticCoveredCount: automaticCoveredNames.length,
+            automaticUnservedCount: automaticUnservedWards.length,
+            distanceDifference: totalDistance - automaticDistance,
+            coverageDifference:
+                coveredNames.length - automaticCoveredNames.length,
+            date: new Date().toLocaleString()
+        };
 
-        } catch (error) {
-            result.innerHTML = `
-                <p style="color: red;">
-                    ${error.message}
-                </p>
-            `;
-        }
+        latestClassmateTestData = testData;
+
+        result.innerHTML = `
+            <h3>Classmate Layout Comparison</h3>
+
+            <p><b>Name:</b> ${testData.name}</p>
+            <p><b>Track Budget:</b> ${budget.toFixed(2)} km</p>
+
+            <hr>
+
+            <h4>Classmate Layout</h4>
+            <p><b>Blue Line:</b> ${testData.blue.join(", ")}</p>
+            <p><b>Green Line:</b> ${testData.green.join(", ")}</p>
+            <p><b>Red Line:</b> ${testData.red.join(", ")}</p>
+
+            <p><b>Estimated Track Used:</b>
+                ${totalDistance.toFixed(2)} km
+            </p>
+
+            <p><b>Budget Usage:</b>
+                ${((totalDistance / budget) * 100).toFixed(2)}%
+            </p>
+
+            <p><b>Covered Wards:</b>
+                ${testData.coveredCount}
+            </p>
+
+            <p><b>Unserved Wards:</b>
+                ${testData.unservedCount}
+            </p>
+
+            <p><b>Budget Status:</b>
+                ${testData.budgetExceeded ? "Budget Exceeded" : "Within Budget"}
+            </p>
+
+            <hr>
+
+            <h4>Automatic Layout</h4>
+
+            <p><b>Automatic Layout Track Used:</b>
+                ${automaticDistance.toFixed(2)} km
+            </p>
+
+            <p><b>Automatic Layout Covered Wards:</b>
+                ${testData.automaticCoveredCount}
+            </p>
+
+            <p><b>Automatic Layout Unserved Wards:</b>
+                ${testData.automaticUnservedCount}
+            </p>
+
+            <hr>
+
+            <p><b>Track Distance Difference:</b>
+                ${testData.distanceDifference.toFixed(2)} km
+            </p>
+
+            <p><b>Ward Coverage Difference:</b>
+                ${testData.coverageDifference}
+            </p>
+
+            <p><b>Unserved Ward Names:</b>
+                ${testData.unservedWards.join(", ") || "None"}
+            </p>
+
+            <p><b>Comparison Date:</b> ${testData.date}</p>
+        `;
+
+    } catch (error) {
+        alert(error.message);
+        console.error(error);
     }
-);
+});
 
-// 6. Display saved classmate layouts
-function mwDisplaySavedClassmateLayouts() {
-    const container = document.getElementById("savedClassmateLayouts");
+// Manually save the latest comparison
+document.getElementById("saveClassmateLayout")
+    ?.addEventListener("click", function () {
 
-    const savedLayouts = JSON.parse(
+    if (!latestClassmateTestData) {
+        alert("Please compare a layout before saving.");
+        return;
+    }
+
+    let savedLayouts = JSON.parse(
         localStorage.getItem("metroWeaverClassmateLayouts") || "[]"
     );
+
+    const existingIndex = savedLayouts.findIndex(
+        layout =>
+            layout.name.toLowerCase() ===
+            latestClassmateTestData.name.toLowerCase()
+    );
+
+    if (existingIndex !== -1) {
+        savedLayouts[existingIndex] = latestClassmateTestData;
+    } else {
+        savedLayouts.push(latestClassmateTestData);
+    }
+
+    savedLayouts = savedLayouts.slice(-5);
+
+    localStorage.setItem(
+        "metroWeaverClassmateLayouts",
+        JSON.stringify(savedLayouts)
+    );
+
+    mwDisplaySavedClassmateLayouts();
+
+    alert("Classmate layout saved successfully!");
+});
+
+// Display saved layouts
+function mwDisplaySavedClassmateLayouts() {
+    const container = document.getElementById(
+        "savedClassmateLayouts"
+    );
+
+    if (!container) return;
+
+    const allSavedLayouts = JSON.parse(
+    localStorage.getItem("metroWeaverClassmateLayouts") || "[]"
+);
+
+const searchInput = document.getElementById(
+    "searchClassmateLayout"
+);
+
+const searchText = searchInput
+    ? searchInput.value.trim().toLowerCase()
+    : "";
+
+const savedLayouts = allSavedLayouts
+    .map((layout, originalIndex) => ({
+        layout,
+        originalIndex
+    }))
+    .filter(item =>
+        item.layout.name.toLowerCase().includes(searchText)
+    );
+
+    container.innerHTML = "";
 
     if (savedLayouts.length === 0) {
         container.textContent = "No classmate layouts saved yet.";
         return;
     }
 
-    container.innerHTML = savedLayouts.map((layout, index) => `
-        <div class="classmate-saved-item">
-            <h4>${index + 1}. ${layout.name}</h4>
-            <p>Track Used: ${layout.totalDistance.toFixed(2)} km</p>
-            <p>Covered Wards: ${layout.coveredCount}</p>
-            <p>Unserved Wards: ${layout.unservedCount}</p>
+    savedLayouts.forEach(({ layout, originalIndex }) => {
+        const card = document.createElement("div");
 
-<p>Automatic Track Used:
-    ${layout.automaticDistance !== undefined
-        ? layout.automaticDistance.toFixed(2) + " km"
-        : "Not available"}
-</p>
+        const heading = document.createElement("h4");
+        heading.textContent = layout.name;
 
-<p>Automatic Covered Wards:
-    ${layout.automaticCoveredCount !== undefined
-        ? layout.automaticCoveredCount
-        : "Not available"}
-</p>
+        const details = document.createElement("p");
+        details.textContent =
+            "Track Used: " +
+            layout.totalDistance.toFixed(2) +
+            " km | Covered Wards: " +
+            layout.coveredCount;
 
-<p>Distance Difference:
-    ${layout.distanceDifference !== undefined
-        ? layout.distanceDifference.toFixed(2) + " km"
-        : "Not available"}
-</p>
+        const date = document.createElement("p");
+        date.textContent = "Saved: " + layout.date;
+// View Layout Details Button
+// Edit Layout Button
+const editButton = document.createElement("button");
+editButton.type = "button";
+editButton.textContent = "Edit Layout";
 
-            <p>Budget: ${layout.budgetExceeded
-                ? "Exceeded"
-                : "Within Budget"}</p>
+editButton.addEventListener("click", () => {
+    document.getElementById("classmateName").value = layout.name;
+    document.getElementById("classmateBudget").value = layout.budget;
 
-<button
-    type="button"
-    onclick="mwDeleteClassmateLayout(${index})"
->
-    Delete
-</button>
+    document.getElementById("classmateBlueLine").value =
+        layout.blue.join(", ");
 
-        </div>
-    `).join("");
+    document.getElementById("classmateGreenLine").value =
+        layout.green.join(", ");
+
+    document.getElementById("classmateRedLine").value =
+        layout.red.join(", ");
+
+    alert("Layout loaded! You can now edit the wards.");
+
+    document.getElementById("classmateName").scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+    });
+});
+const viewButton = document.createElement("button");
+viewButton.type = "button";
+viewButton.textContent = "View Details";
+
+viewButton.addEventListener("click", () => {
+    alert(
+        "CLASSMATE LAYOUT DETAILS\n\n" +
+        "Name: " + layout.name + "\n" +
+        "Budget: " + layout.budget + " km\n\n" +
+        "Blue Line: " + layout.blue.join(", ") + "\n" +
+        "Green Line: " + layout.green.join(", ") + "\n" +
+        "Red Line: " + layout.red.join(", ") + "\n\n" +
+        "Track Used: " + layout.totalDistance.toFixed(2) + " km\n" +
+        "Covered Wards: " + layout.coveredCount + "\n" +
+        "Unserved Wards: " + layout.unservedCount
+    );
+});
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "Delete Layout";
+
+        deleteButton.addEventListener("click", () => {
+        mwDeleteClassmateLayout(originalIndex);
+        });
+
+        card.appendChild(heading);
+        card.appendChild(details);
+        card.appendChild(date);
+        card.appendChild(viewButton);
+        card.appendChild(editButton);
+        card.appendChild(deleteButton);
+
+        container.appendChild(card);
+    });
 }
 
+// Delete saved layout
 function mwDeleteClassmateLayout(index) {
     const savedLayouts = JSON.parse(
         localStorage.getItem("metroWeaverClassmateLayouts") || "[]"
     );
-
-    if (index < 0 || index >= savedLayouts.length) {
-        return;
-    }
 
     savedLayouts.splice(index, 1);
 
@@ -1723,80 +2015,246 @@ function mwDeleteClassmateLayout(index) {
     );
 
     mwDisplaySavedClassmateLayouts();
-
-    console.log("Classmate layout deleted successfully.");
 }
 
-// 7. Load saved layouts when the page opens
-mwDisplaySavedClassmateLayouts();
-
-/* =========================================
-   CLASSMATE WARD DROPDOWN SELECTORS
-========================================= */
-
-function mwInitializeWardSelectors() {
-
-    const lineConfigs = [
-        {
-            selectId: "classmateBlueWardSelect",
-            textareaId: "classmateBlueLine",
-            buttonId: "addBlueWard"
-        },
-        {
-            selectId: "classmateGreenWardSelect",
-            textareaId: "classmateGreenLine",
-            buttonId: "addGreenWard"
-        },
-        {
-            selectId: "classmateRedWardSelect",
-            textareaId: "classmateRedLine",
-            buttonId: "addRedWard"
-        }
-    ];
-
-    lineConfigs.forEach(config => {
-
-        const select = document.getElementById(config.selectId);
-        const textarea = document.getElementById(config.textareaId);
-        const button = document.getElementById(config.buttonId);
-
-        if (!select || !textarea || !button) return;
-
-        cityData.wards.forEach(ward => {
-            const option = document.createElement("option");
-
-            option.value = ward.name;
-            option.textContent = ward.name;
-
-            select.appendChild(option);
-        });
-
-        button.addEventListener("click", function () {
-
-            const wardName = select.value;
-
-            if (!wardName) {
-                alert("Please select a ward first.");
-                return;
-            }
-
-            const currentWards = textarea.value
-                .split(",")
-                .map(name => name.trim())
-                .filter(Boolean);
-
-            if (currentWards.includes(wardName)) {
-                alert("This ward is already added to this line.");
-                return;
-            }
-
-            currentWards.push(wardName);
-
-            textarea.value = currentWards.join(", ");
-
-            select.value = "";
-        });
+// Initialize classmate section
+// Search Saved Classmate Layouts
+document.getElementById("searchClassmateLayout")
+    ?.addEventListener("input", function () {
+        mwDisplaySavedClassmateLayouts();
     });
+mwDisplaySavedClassmateLayouts();
+mwInitializeWardSelectors();
+
+console.log("Classmate Layout Testing initialized successfully.");
+// ============================================
+// METRO STATION POSITIONS - SCHEMATIC MAP
+// ============================================
+
+
+// ============================================
+// METROWEAVER - INTERACTIVE 2D CITY MAP
+// ============================================
+
+
+function renderCityMap() {
+    const map = document.getElementById("cityMap");
+
+    if (!map || !cityData.neighbourhoods) {
+        console.error("City map or neighbourhood data missing!");
+        return;
+    }
+
+    map.innerHTML = "";
+
+    // ============================================
+    // DRAW 3 COLOUR-CODED METRO LINES
+    // ============================================
+
+   
+function updateMetroLines() {
+
+    // Remove old metro lines
+    const oldSVG = map.querySelector(".metro-lines-svg");
+
+    if (oldSVG) {
+        oldSVG.remove();
+    }
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    const metroSVG = document.createElementNS(svgNS, "svg");
+
+    metroSVG.classList.add("metro-lines-svg");
+
+    metroSVG.setAttribute("viewBox", "0 0 100 100");
+    metroSVG.setAttribute("preserveAspectRatio", "none");
+
+    metroSVG.style.position = "absolute";
+    metroSVG.style.width = "100%";
+    metroSVG.style.height = "100%";
+    metroSVG.style.top = "0";
+    metroSVG.style.left = "0";
+    metroSVG.style.pointerEvents = "none";
+    metroSVG.style.zIndex = "1";
+
+    const metroLineColors = {
+        blue: "#2563eb",
+        green: "#16a34a",
+        red: "#dc2626"
+    };
+
+    Object.entries(metroLines).forEach(([lineName, stations]) => {
+
+        const points = stations
+            .map(station => metroStationMapPositions[station])
+            .filter(position => position);
+
+        if (points.length < 2) return;
+
+        const polyline = document.createElementNS(
+            svgNS,
+            "polyline"
+        );
+
+        polyline.setAttribute(
+            "points",
+            points.map(p => `${p.x},${p.y}`).join(" ")
+        );
+
+        polyline.setAttribute("fill", "none");
+        polyline.setAttribute("stroke", metroLineColors[lineName]);
+        polyline.setAttribute("stroke-width", "0.9");
+        polyline.setAttribute("stroke-linecap", "round");
+        polyline.setAttribute("stroke-linejoin", "round");
+
+        metroSVG.appendChild(polyline);
+    });
+
+    map.appendChild(metroSVG);
 }
 
-mwInitializeWardSelectors();
+// Draw metro lines when map loads
+updateMetroLines();
+
+    // ============================================
+    // DISPLAY 20 NEIGHBOURHOODS
+    // ============================================
+
+    cityData.neighbourhoods.forEach(area => {
+        const marker = document.createElement("div");
+
+        marker.className = "neighbourhood-marker";
+        marker.style.left = area.mapX + "%";
+        marker.style.top = area.mapY + "%";
+
+        marker.innerHTML = `
+            <span class="neighbourhood-dot"></span>
+            <span class="neighbourhood-name">${area.name}</span>
+        `;
+
+        marker.title = area.name;
+
+marker.addEventListener("click", function () {
+    alert(
+        "Neighbourhood: " + area.name +
+        "\nCity: Mumbai" +
+        "\nState: Maharashtra"
+    );
+});
+
+map.appendChild(marker);
+    });
+
+   // ============================================
+// DISPLAY 12 METRO STATIONS
+// ============================================
+
+Object.entries(metroStationMapPositions).forEach(
+    ([station, position]) => {
+
+        const marker = document.createElement("div");
+
+        marker.className = "metro-station-marker";
+        marker.style.left = position.x + "%";
+        marker.style.top = position.y + "%";
+
+        marker.innerHTML = `
+            <span class="metro-station-dot"></span>
+            <span class="metro-station-name">${station}</span>
+        `;
+
+        marker.title = "Metro Station: " + station;
+
+        // METRO STATION CLICK POPUP
+        marker.addEventListener("click", function () {
+            if (marker.dataset.dragged === "true") {
+                marker.dataset.dragged = "false";
+                return;
+            }
+
+            alert(
+                "Metro Station: " + station +
+                "\nCity: Mumbai" +
+                "\nState: Maharashtra"
+            );
+        });
+
+        // DRAG AND DROP FUNCTIONALITY
+
+let isDragging = false;
+
+marker.addEventListener("pointerdown", function (event) {
+    event.preventDefault();
+
+    isDragging = true;
+    marker.dataset.dragged = "false";
+
+    marker.setPointerCapture(event.pointerId);
+});
+
+marker.addEventListener("pointermove", function (event) {
+
+    if (!isDragging) return;
+
+    const rect = map.getBoundingClientRect();
+
+    const x = ((event.clientX - rect.left) / rect.width) * 100;
+    const y = ((event.clientY - rect.top) / rect.height) * 100;
+
+    marker.dataset.dragged = "true";
+
+    const newX = Math.max(0, Math.min(100, x));
+    const newY = Math.max(0, Math.min(100, y));
+
+    marker.style.left = newX + "%";
+    marker.style.top = newY + "%";
+
+    metroStationMapPositions[station].x = newX;
+    metroStationMapPositions[station].y = newY;
+
+    updateMetroLines();
+    buildGraph();
+    // UPDATE DRAG STATUS MESSAGE
+const dragStatus = document.getElementById("dragStatus");
+
+if (dragStatus) {
+    dragStatus.textContent = "Moving Station: " + station;
+    dragStatus.style.background = "#fef3c7";
+    dragStatus.style.color = "#92400e";
+}
+});
+
+marker.addEventListener("pointerup", function () {
+
+    if (marker.dataset.dragged === "true") {
+
+        const dragStatus = document.getElementById("dragStatus");
+
+        if (dragStatus) {
+            dragStatus.textContent =
+                "Station Moved Successfully: " + station;
+
+            dragStatus.style.background = "#dcfce7";
+            dragStatus.style.color = "#166534";
+        }
+    }
+
+    isDragging = false;
+});
+
+marker.addEventListener("pointercancel", function () {
+    isDragging = false;
+});
+        map.appendChild(marker);
+    }
+);
+    console.log("Three Colour-Coded Metro Lines Displayed!");
+    console.log("12 Metro Station Markers Displayed!");
+    console.log(
+        "Interactive City Map Loaded:",
+        cityData.neighbourhoods.length,
+        "Neighbourhoods"
+    );
+}
+
+renderCityMap();
