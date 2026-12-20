@@ -1,0 +1,309 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MetroWeaver - Mumbai Metro Line Designer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <h1>MetroWeaver</h1>
+    <p>Mumbai City Metro Line Designer</p>
+</header>
+
+<main>
+    <!-- REGISTRATION -->
+    <section id="registerSection" class="auth-card">
+        <h2>Create Account</h2>
+        <form id="registerForm">
+            <label for="registerName">Full Name</label>
+            <input id="registerName" type="text" required>
+
+            <label for="registerEmail">Email</label>
+            <input id="registerEmail" type="email" required>
+
+            <label for="registerPassword">Password</label>
+            <input id="registerPassword" type="password" minlength="6" required>
+
+            <button type="submit">Register</button>
+        </form>
+        <p id="registerMessage" class="message"></p>
+        <p class="switch-text">Already registered?
+            <button type="button" id="showLogin" class="text-button">Login</button>
+        </p>
+    </section>
+
+    <!-- LOGIN -->
+    <section id="loginSection" class="auth-card" hidden>
+        <h2>Login</h2>
+        <form id="loginForm">
+            <label for="loginEmail">Email</label>
+            <input id="loginEmail" type="email" required>
+
+            <label for="loginPassword">Password</label>
+            <input id="loginPassword" type="password" required>
+
+            <button type="submit">Login</button>
+        </form>
+        <p id="loginMessage" class="message"></p>
+        <p class="switch-text">New user?
+            <button type="button" id="showRegister" class="text-button">Register</button>
+        </p>
+    </section>
+
+    <!-- DASHBOARD -->
+    <section id="dashboardSection" hidden>
+        <div class="dashboard-heading">
+            <div>
+                <h2>MetroWeaver Dashboard</h2>
+                <p class="subtitle">Mumbai Metro Network Planning Prototype</p>
+            </div>
+            <button id="logoutButton" class="logout-button">Logout</button>
+        </div>
+
+        <div class="welcome-card">
+            <h3>Welcome to MetroWeaver!</h3>
+            <p>Design, compare and evaluate illustrative metro networks for Mumbai.</p>
+        </div>
+
+        <!-- WARD DATA -->
+        <section class="route-card">
+            <h2>Mumbai Administrative Ward Data</h2>
+            <p class="notice">
+                Population figures are from the supplied 2011 dataset.
+                These records are administrative wards, not neighbourhoods.
+                Map positions are illustrative and are not GPS coordinates.
+            </p>
+            <p id="wardData"></p>
+        </section>
+
+        <!-- DRAGGABLE MAP -->
+        <section class="route-card">
+            <h2>Draggable Metro Network</h2>
+            <p class="notice">
+                Drag a station marker onto another marker in the same line
+                to change its sequence. The sample network will be recalculated.
+            </p>
+            <div id="draggableMetroMap" class="map"></div>
+            <p id="dragMessage" class="message" aria-live="polite"></p>
+        </section>
+
+        <!-- BARRIERS -->
+        <section class="route-card">
+            <h2>River / Barrier Management</h2>
+            <p class="notice">
+                This is a simplified barrier simulation using sample metro
+                connections, not actual geographical river data.
+            </p>
+
+            <label for="barrierConnection">Select Metro Connection</label>
+            <select id="barrierConnection">
+                <option value="Andheri|Bandra">Andheri - Bandra</option>
+                <option value="Bandra|Dadar">Bandra - Dadar</option>
+                <option value="Dadar|CSMT">Dadar - CSMT</option>
+                <option value="Thane|Ghatkopar">Thane - Ghatkopar</option>
+                <option value="Ghatkopar|Kurla">Ghatkopar - Kurla</option>
+                <option value="Kurla|Churchgate">Kurla - Churchgate</option>
+                <option value="Borivali|Malad">Borivali - Malad</option>
+                <option value="Malad|Andheri East">Malad - Andheri East</option>
+                <option value="Andheri East|Airport">Andheri East - Airport</option>
+                <option value="Andheri|Andheri East">Andheri - Andheri East</option>
+                <option value="Andheri East|Ghatkopar">Andheri East - Ghatkopar</option>
+            </select>
+
+            <button type="button" id="addBarrier">Add Barrier</button>
+            <button type="button" id="removeBarrier" class="secondary-button">Remove Barrier</button>
+            <div id="barrierResult" class="result-panel" aria-live="polite"></div>
+        </section>
+
+        <!-- AUTOMATIC DESIGNER -->
+        <section class="route-card">
+            <h2>Automatic Metro Line Designer</h2>
+            <p class="notice">
+                Creates three illustrative line layouts using ward population
+                and map positions. It is a prototype heuristic, not a
+                geographically validated railway design.
+            </p>
+
+            <label for="designerBudget">Track Budget (km)</label>
+            <input type="number" id="designerBudget" min="1" max="1000" value="100">
+
+            <button type="button" id="generateMetroLines">Generate 3 Metro Lines</button>
+            <div id="generatedMetroLines" class="result-panel"></div>
+        </section>
+
+        <!-- BUDGET -->
+        <section class="route-card">
+            <h2>Track Budget Settings</h2>
+            <label for="trackBudget">Total Track Budget (km)</label>
+            <input type="number" id="trackBudget" min="1" max="1000" value="100">
+            <button type="button" id="calculateBudget">Calculate Budget</button>
+            <div id="budgetResult" class="result-panel"></div>
+        </section>
+
+        <!-- METRICS -->
+        <section class="route-card">
+            <h2>Metro Network Metrics</h2>
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <h4>Average Travel Time</h4>
+                    <p id="averageTravelTime">—</p>
+                </div>
+                <div class="metric-card">
+                    <h4>Average Transfers</h4>
+                    <p id="averageTransfers">—</p>
+                </div>
+                <div class="metric-card">
+                    <h4>Track Usage</h4>
+                    <p id="trackUsageMetric">—</p>
+                </div>
+                <div class="metric-card">
+                    <h4>Unserved Wards</h4>
+                    <p id="unservedAreas">—</p>
+                </div>
+            </div>
+            <p id="metricsNote" class="notice"></p>
+        </section>
+
+        <!-- ROUTE FINDER -->
+        <section class="route-card">
+            <h2>Shortest Route Finder</h2>
+            <label for="startStation">Starting Station</label>
+            <select id="startStation">
+                <option value="">Select starting station</option>
+            </select>
+
+            <label for="endStation">Destination</label>
+            <select id="endStation">
+                <option value="">Select destination</option>
+            </select>
+
+            <button type="button" id="findRoute">Find Shortest Route</button>
+            <div id="routeResult" class="route-result" aria-live="polite"></div>
+        </section>
+
+        <!-- COMPARISON -->
+        <section class="route-card" id="layoutComparison">
+            <h2>Layout Comparison A / B / C</h2>
+            <p class="notice">
+                Compare three illustrative designs using the same sample ward
+                dataset and budget. Scores are prototype estimates.
+            </p>
+
+            <label for="comparisonBudget">Comparison Budget (km)</label>
+            <input type="number" id="comparisonBudget" min="1" max="1000" value="100">
+
+            <button type="button" id="generateComparisons">Generate Layouts A, B and C</button>
+            <div id="comparisonResults" class="comparison-grid"></div>
+        </section>
+
+        </section>
+
+        <!-- =========================================
+             CLASSMATE LAYOUT TESTING
+        ========================================= -->
+
+        <section id="classmateLayoutSection" class="route-card">
+
+            <h2>Classmate Layout Testing</h2>
+
+            <p class="subtitle">
+                Enter routes designed by classmates on paper
+                and compare them with the automatic MetroWeaver design.
+            </p>
+
+            <div class="notice">
+                Enter administrative ward names separated by commas.
+                Example: A Ward, B Ward, C Ward.
+            </div>
+
+            <label for="classmateName">Classmate Name</label>
+            <input
+                type="text"
+                id="classmateName"
+                placeholder="Enter classmate name"
+            >
+
+            <label for="classmateBudget">Track Budget (km)</label>
+            <input
+                type="number"
+                id="classmateBudget"
+                min="1"
+                max="1000"
+                value="100"
+            >
+
+           <label for="classmateBlueWardSelect">Blue Line - Select Ward</label>
+
+<select id="classmateBlueWardSelect">
+    <option value="">Choose Blue Line Ward</option>
+</select>
+
+<button type="button" id="addBlueWard">Add Ward</button>
+
+<textarea
+    id="classmateBlueLine"
+    rows="3"
+    readonly
+    placeholder="Selected wards will appear here"
+></textarea>
+
+           <label for="classmateGreenWardSelect">Green Line - Select Ward</label>
+
+<select id="classmateGreenWardSelect">
+    <option value="">Choose Green Line Ward</option>
+</select>
+
+<button type="button" id="addGreenWard">Add Ward</button>
+
+<textarea
+    id="classmateGreenLine"
+    rows="3"
+    readonly
+    placeholder="Selected wards will appear here"
+></textarea>
+
+           <label for="classmateRedWardSelect">Red Line - Select Ward</label>
+
+<select id="classmateRedWardSelect">
+    <option value="">Choose Red Line Ward</option>
+</select>
+
+<button type="button" id="addRedWard">Add Ward</button>
+
+<textarea
+    id="classmateRedLine"
+    rows="3"
+    readonly
+    placeholder="Selected wards will appear here"
+></textarea>
+
+            <button type="button" id="testClassmateLayout">
+                Compare with Automatic Layout
+            </button>
+
+            <div id="classmateTestResult" class="result-panel"></div>
+
+            <h3>Saved Classmate Layouts</h3>
+
+            <div id="savedClassmateLayouts" class="result-panel">
+                No classmate layouts saved yet.
+            </div>
+
+        </section>
+    </section>
+</main>
+
+
+<footer>
+    <p>MetroWeaver | Mumbai Metro Line Designer</p>
+    <p>Educational prototype — not an official Mumbai Metro service.</p>
+</footer>
+
+<script src="cityData.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
