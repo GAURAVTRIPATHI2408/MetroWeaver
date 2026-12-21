@@ -210,6 +210,10 @@
                     <h4>Unserved Wards</h4>
                     <p id="unservedAreas">—</p>
                 </div>
+                <div class="metric-card">
+    <h4>Unserved Neighbourhoods</h4>
+    <p id="unservedNeighbourhoods">—</p>
+</div>
             </div>
             <p id="metricsNote" class="notice"></p>
         </section>
@@ -230,6 +234,52 @@
             <button type="button" id="findRoute">Find Shortest Route</button>
             <div id="routeResult" class="route-result" aria-live="polite"></div>
         </section>
+
+<!-- =====================================
+     NEIGHBOURHOOD ROUTE FINDER
+===================================== -->
+<section class="route-card" id="neighbourhoodRouteFinder">
+
+    <h2>Neighbourhood Route Finder</h2>
+
+    <p>
+        Find the estimated metro route between
+        any two Mumbai neighbourhoods.
+    </p>
+
+    <label for="startNeighbourhood">
+        Starting Neighbourhood
+    </label>
+
+    <select id="startNeighbourhood">
+        <option value="">Select Starting Area</option>
+    </select>
+
+    <label for="endNeighbourhood">
+        Destination Neighbourhood
+    </label>
+
+    <select id="endNeighbourhood">
+        <option value="">Select Destination Area</option>
+    </select>
+
+    <button type="button" id="findNeighbourhoodRoute">
+        Find Neighbourhood Route
+    </button>
+
+    <div
+        id="neighbourhoodRouteResult"
+        class="route-result"
+        aria-live="polite">
+    </div>
+
+    <p class="route-note">
+        Routes and travel times are illustrative estimates,
+        not official Mumbai Metro timings.
+    </p>
+
+</section>
+
 
         <!-- COMPARISON -->
         <section class="route-card" id="layoutComparison">

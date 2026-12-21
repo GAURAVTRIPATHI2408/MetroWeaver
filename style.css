@@ -658,3 +658,20 @@ footer {
     font-weight: bold;
     text-align: center;
 }
+
+/* =================================
+   NEIGHBOURHOOD ROUTE FINDER
+================================= */
+
+#neighbourhoodRouteFinder {
+    border-top: 4px solid #1769aa;
+}
+
+#neighbourhoodRouteFinder .route-note {
+    margin-top: 12px;
+    padding: 10px;
+    background: #f0f4f8;
+    color: #596979;
+    border-radius: 7px;
+    font-size: 13px;
+}

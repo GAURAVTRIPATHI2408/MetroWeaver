@@ -38,9 +38,7 @@ function addStation(station) {
 function connectionKey(a, b) {
     return [a, b].sort().join("|");
 }
-function connectionKey(a, b) {
-    return [a, b].sort().join("|");
-}
+
 
 // Metro Station Map Positions
 const metroStationMapPositions = {
@@ -74,20 +72,7 @@ function calculateTravelTime(a, b) {
 
     return Math.max(2, Math.round(distance * 0.2 + 2));
 }
-function calculateTravelTime(a, b) {
 
-    const posA = metroStationMapPositions[a];
-    const posB = metroStationMapPositions[b];
-
-    if (!posA || !posB) return 5;
-
-    const distance = Math.hypot(
-        posB.x - posA.x,
-        posB.y - posA.y
-    );
-
-    return Math.max(2, Math.round(distance * 0.2 + 2));
-}
 function addConnection(a, b, time, line) {
     addStation(a);
     addStation(b);
@@ -440,7 +425,7 @@ function dijkstra(start, destination) {
     return {
         path,
         time: distances[destination],
-        transfers: Math.max(0, linesUsed.length - 1),
+        transfers: usedEdges.filter(line => line === "Interchange").length,
         lines: linesUsed
     };
 }
@@ -817,10 +802,13 @@ function generatePopulationDesign(budget) {
     }
 
     if (!bestLayout) {
-        generatedMetroLinesContainer.textContent =
-            "No valid metro layout could be generated within this budget.";
-        return;
-    }
+    generatedMetroLinesContainer.textContent =
+        "No valid metro layout could be generated within this budget.";
+
+    latestGeneratedLines = [];
+
+    return;
+}
 
     latestGeneratedLines = bestLayout.lines;
 
@@ -871,40 +859,7 @@ console.log("Budget passed to algorithm:", budget);
 // =========================================
 
 
-function updateTrackUsageMetric() {
 
-    const budget = Number($("designerBudget").value);
-
-    if (!Number.isFinite(budget) || budget <= 0) return;
-
-    const hasGeneratedLines =
-        latestGeneratedLines &&
-        latestGeneratedLines.some(line => line.length > 0);
-
-    const used = hasGeneratedLines
-        ? calculateLinesDistance(latestGeneratedLines)
-        : 0;
-
-    trackUsageMetricElement.textContent =
-        used.toFixed(2) + " / " + budget + " km";
-
-    const servedWards = new Set(
-        hasGeneratedLines
-            ? latestGeneratedLines.flat().map(ward => ward.name)
-            : []
-    );
-
-    const unserved = hasGeneratedLines
-        ? cityData.wards.filter(
-            ward => !servedWards.has(ward.name)
-        ).length
-        : cityData.wards.length;
-
-    unservedWardsMetricElement.textContent =
-        hasGeneratedLines
-            ? unserved
-            : "Not generated";
-}
 
 calculateBudgetButton.addEventListener("click", () => {
 
@@ -967,13 +922,16 @@ calculateBudgetButton.addEventListener("click", () => {
 // 12. NETWORK METRICS
 // =========================================
 
+
 function updateMetrics() {
+
     const sampleTrips = [
         dijkstra("Andheri", "CSMT"),
         dijkstra("Borivali", "Thane")
     ].filter(Boolean);
 
     if (sampleTrips.length) {
+
         const totalTime = sampleTrips.reduce(
             (sum, trip) => sum + trip.time, 0
         );
@@ -987,7 +945,9 @@ function updateMetrics() {
 
         averageTransfersElement.textContent =
             (totalTransfers / sampleTrips.length).toFixed(1);
+
     } else {
+
         averageTravelTimeElement.textContent = "No route";
         averageTransfersElement.textContent = "No route";
     }
@@ -1001,6 +961,7 @@ function updateMetrics() {
     trackUsageMetricElement.textContent =
         used.toFixed(2) + " / " + budget + " km";
 
+    // Administrative ward coverage.
     const served = new Set(
         latestGeneratedLines.flat().map(ward => ward.name)
     );
@@ -1012,8 +973,67 @@ function updateMetrics() {
             ? String(unserved)
             : "Not generated";
 
+
+    // Neighbourhood coverage based on nearest generated ward.
+    const unservedNeighbourhoodsElement =
+        $("unservedNeighbourhoods");
+
+    if (latestGeneratedLines.length) {
+
+        const servedWardNames = new Set(
+            latestGeneratedLines
+                .flat()
+                .map(ward => ward.name)
+        );
+
+        let servedNeighbourhoodCount = 0;
+
+        cityData.neighbourhoods.forEach(area => {
+
+            let nearestWard = null;
+            let minimumDistance = Infinity;
+
+            cityData.wards.forEach(ward => {
+
+                const distance = Math.hypot(
+                    area.mapX - ward.mapX,
+                    area.mapY - ward.mapY
+                );
+
+                if (distance < minimumDistance) {
+                    minimumDistance = distance;
+                    nearestWard = ward;
+                }
+            });
+
+            if (
+                nearestWard &&
+                servedWardNames.has(nearestWard.name)
+            ) {
+                servedNeighbourhoodCount++;
+            }
+        });
+
+        const unservedNeighbourhoods =
+            cityData.neighbourhoods.length -
+            servedNeighbourhoodCount;
+
+        unservedNeighbourhoodsElement.textContent =
+            String(unservedNeighbourhoods);
+
+    } else {
+
+        unservedNeighbourhoodsElement.textContent =
+            "Not generated";
+    }
+
+
     metricsNote.textContent =
-        "Travel metrics use two sample trips on the illustrative station graph. Ward coverage is based on the generated ward layout. Track distance is estimated from illustrative map positions.";
+        "Travel metrics use two sample trips on the illustrative station graph. " +
+        "Ward coverage uses the generated ward layout. " +
+        "Neighbourhood coverage is estimated using the nearest administrative ward " +
+        "and whether that ward is included in the generated metro layout. " +
+        "Track distance is estimated from illustrative map positions.";
 }
 
 updateMetrics();
@@ -1165,9 +1185,23 @@ function updateBarrierDisplay() {
 
 
 function refreshCurrentRoute() {
-    if (startStation.value && endStation.value &&
-        startStation.value !== endStation.value) {
+
+    // Refresh station-to-station route.
+    if (
+        startStation.value &&
+        endStation.value &&
+        startStation.value !== endStation.value
+    ) {
         displayRouteResult();
+    }
+
+    // Refresh neighbourhood-to-neighbourhood route.
+    if (
+        startNeighbourhood.value &&
+        endNeighbourhood.value &&
+        startNeighbourhood.value !== endNeighbourhood.value
+    ) {
+        displayNeighbourhoodRoute();
     }
 }
 
@@ -1306,7 +1340,7 @@ function createLayoutCard(name, description, lines, budget) {
 
     const distance = calculateLinesDistance(lines);
 
-    
+
     const served = new Set(
     lines.flat().map(ward => ward.name)
 );
@@ -1468,22 +1502,8 @@ console.log("MetroWeaver initialized successfully.");
    CLASSMATE LAYOUT TESTING
 ========================================= */
 
-// 1. Find a ward by its name
-function mwFindClassmateWard(name) {
-    return cityData.wards.find(
-        ward => ward.name.toLowerCase() === name.trim().toLowerCase()
-    );
-}
-
 // 2. Calculate distance between two wards
-function mwClassmateDistance(wardA, wardB) {
-    const dx = wardA.mapX - wardB.mapX;
-    const dy = wardA.mapY - wardB.mapY;
 
-    const mapDistance = Math.sqrt(dx * dx + dy * dy);
-
-    return mapDistance * cityData.designerSettings.distancePerMapUnitKm;
-}
 
 // 3. Calculate total distance of one metro line
 function mwCalculateClassmateLineDistance(wards) {
@@ -1500,29 +1520,7 @@ function mwCalculateClassmateLineDistance(wards) {
 }
 
 // 4. Read and validate a classmate's ward sequence
-function mwReadClassmateLine(inputId) {
-    const input = document.getElementById(inputId).value;
 
-    if (!input.trim()) {
-        return [];
-    }
-
-    const names = input.split(",").map(name => name.trim());
-
-    const wards = [];
-
-    for (const name of names) {
-        const ward = mwFindClassmateWard(name);
-
-        if (!ward) {
-            throw new Error("Ward not found: " + name);
-        }
-
-        wards.push(ward);
-    }
-
-    return wards;
-}
 
 
 /* =========================================
@@ -1551,18 +1549,6 @@ function mwClassmateDistance(wardA, wardB) {
 }
 
 // Calculate total distance of a metro line
-function mwCalculateClassmateLineDistance(wards) {
-    let distance = 0;
-
-    for (let i = 0; i < wards.length - 1; i++) {
-        distance += mwClassmateDistance(
-            wards[i],
-            wards[i + 1]
-        );
-    }
-
-    return distance;
-}
 
 // Read wards entered in a line textarea
 function mwReadClassmateLine(inputId) {
@@ -1709,6 +1695,15 @@ document.getElementById("testClassmateLayout")
         }
 
         const allLines = [blue, green, red];
+        // Prevent duplicate wards across different metro lines
+const allWardNames = allLines.flat().map(
+    ward => ward.name.toLowerCase()
+);
+
+if (new Set(allWardNames).size !== allWardNames.length) {
+    alert("A ward cannot be used in multiple metro lines.");
+    return;
+}
 
         const allWards = allLines.flat();
 
@@ -1732,13 +1727,56 @@ document.getElementById("testClassmateLayout")
                 total + mwCalculateClassmateLineDistance(line),
             0
         );
+        // Validate classmate layout budget
+if (totalDistance > budget) {
+    alert(
+        "Classmate layout exceeds the given budget!\n" +
+        "Track Used: " + totalDistance.toFixed(2) + " km\n" +
+        "Available Budget: " + budget.toFixed(2) + " km"
+    );
 
-        // Generate automatic layout for comparison
-        generatePopulationDesign(budget);
+    return;
+}
 
-        const automaticLines = latestGeneratedLines.map(
-            line => [...line]
-        );
+        // Generate automatic layout without permanently changing main layout
+
+const previousGeneratedLines = latestGeneratedLines.map(
+    line => [...line]
+);
+
+generatePopulationDesign(budget);
+// Check whether automatic layout was generated
+if (!latestGeneratedLines.length) {
+
+    // Restore original MetroWeaver layout
+    latestGeneratedLines = previousGeneratedLines;
+
+    renderGeneratedLines(
+        latestGeneratedLines,
+        Number($("designerBudget").value) || 0
+    );
+
+    updateMetrics();
+
+    result.textContent =
+        "Automatic layout could not be generated within this budget. " +
+        "Please try a higher budget.";
+
+    return;
+}
+const automaticLines = latestGeneratedLines.map(
+    line => [...line]
+);
+
+// Restore original MetroWeaver layout
+latestGeneratedLines = previousGeneratedLines;
+
+renderGeneratedLines(
+    latestGeneratedLines,
+    Number($("designerBudget").value) || 0
+);
+
+updateMetrics();
 
         const automaticDistance =
             calculateLinesDistance(automaticLines);
@@ -1779,71 +1817,107 @@ document.getElementById("testClassmateLayout")
 
         latestClassmateTestData = testData;
 
-        result.innerHTML = `
-            <h3>Classmate Layout Comparison</h3>
 
-            <p><b>Name:</b> ${testData.name}</p>
-            <p><b>Track Budget:</b> ${budget.toFixed(2)} km</p>
+result.replaceChildren();
 
-            <hr>
+function mwAddResultLine(label, value) {
+    const paragraph = document.createElement("p");
+    const strong = document.createElement("strong");
 
-            <h4>Classmate Layout</h4>
-            <p><b>Blue Line:</b> ${testData.blue.join(", ")}</p>
-            <p><b>Green Line:</b> ${testData.green.join(", ")}</p>
-            <p><b>Red Line:</b> ${testData.red.join(", ")}</p>
+    strong.textContent = label + ": ";
 
-            <p><b>Estimated Track Used:</b>
-                ${totalDistance.toFixed(2)} km
-            </p>
+    paragraph.appendChild(strong);
+    paragraph.appendChild(
+        document.createTextNode(String(value))
+    );
 
-            <p><b>Budget Usage:</b>
-                ${((totalDistance / budget) * 100).toFixed(2)}%
-            </p>
+    result.appendChild(paragraph);
+}
 
-            <p><b>Covered Wards:</b>
-                ${testData.coveredCount}
-            </p>
+function mwAddResultHeading(text, tag = "h4") {
+    const heading = document.createElement(tag);
+    heading.textContent = text;
+    result.appendChild(heading);
+}
 
-            <p><b>Unserved Wards:</b>
-                ${testData.unservedCount}
-            </p>
+function mwAddResultDivider() {
+    result.appendChild(document.createElement("hr"));
+}
 
-            <p><b>Budget Status:</b>
-                ${testData.budgetExceeded ? "Budget Exceeded" : "Within Budget"}
-            </p>
+// Comparison heading
+mwAddResultHeading("Classmate Layout Comparison", "h3");
 
-            <hr>
+mwAddResultLine("Name", testData.name);
+mwAddResultLine("Track Budget", budget.toFixed(2) + " km");
 
-            <h4>Automatic Layout</h4>
+mwAddResultDivider();
 
-            <p><b>Automatic Layout Track Used:</b>
-                ${automaticDistance.toFixed(2)} km
-            </p>
+// Classmate layout
+mwAddResultHeading("Classmate Layout");
 
-            <p><b>Automatic Layout Covered Wards:</b>
-                ${testData.automaticCoveredCount}
-            </p>
+mwAddResultLine("Blue Line", testData.blue.join(", "));
+mwAddResultLine("Green Line", testData.green.join(", "));
+mwAddResultLine("Red Line", testData.red.join(", "));
 
-            <p><b>Automatic Layout Unserved Wards:</b>
-                ${testData.automaticUnservedCount}
-            </p>
+mwAddResultLine(
+    "Estimated Track Used",
+    totalDistance.toFixed(2) + " km"
+);
 
-            <hr>
+mwAddResultLine(
+    "Budget Usage",
+    ((totalDistance / budget) * 100).toFixed(2) + "%"
+);
 
-            <p><b>Track Distance Difference:</b>
-                ${testData.distanceDifference.toFixed(2)} km
-            </p>
+mwAddResultLine("Covered Wards", testData.coveredCount);
+mwAddResultLine("Unserved Wards", testData.unservedCount);
 
-            <p><b>Ward Coverage Difference:</b>
-                ${testData.coverageDifference}
-            </p>
+mwAddResultLine(
+    "Budget Status",
+    testData.budgetExceeded
+        ? "Budget Exceeded"
+        : "Within Budget"
+);
 
-            <p><b>Unserved Ward Names:</b>
-                ${testData.unservedWards.join(", ") || "None"}
-            </p>
+mwAddResultDivider();
 
-            <p><b>Comparison Date:</b> ${testData.date}</p>
-        `;
+// Automatic layout
+mwAddResultHeading("Automatic Layout");
+
+mwAddResultLine(
+    "Automatic Layout Track Used",
+    automaticDistance.toFixed(2) + " km"
+);
+
+mwAddResultLine(
+    "Automatic Layout Covered Wards",
+    testData.automaticCoveredCount
+);
+
+mwAddResultLine(
+    "Automatic Layout Unserved Wards",
+    testData.automaticUnservedCount
+);
+
+mwAddResultDivider();
+
+// Final comparison
+mwAddResultLine(
+    "Track Distance Difference",
+    testData.distanceDifference.toFixed(2) + " km"
+);
+
+mwAddResultLine(
+    "Ward Coverage Difference",
+    testData.coverageDifference
+);
+
+mwAddResultLine(
+    "Unserved Ward Names",
+    testData.unservedWards.join(", ") || "None"
+);
+
+mwAddResultLine("Comparison Date", testData.date);
 
     } catch (error) {
         alert(error.message);
@@ -1917,7 +1991,7 @@ const savedLayouts = allSavedLayouts
         item.layout.name.toLowerCase().includes(searchText)
     );
 
-    container.innerHTML = "";
+    container.replaceChildren();
 
     if (savedLayouts.length === 0) {
         container.textContent = "No classmate layouts saved yet.";
@@ -2051,7 +2125,7 @@ function renderCityMap() {
     // DRAW 3 COLOUR-CODED METRO LINES
     // ============================================
 
-   
+
 function updateMetroLines() {
 
     // Remove old metro lines
@@ -2179,72 +2253,98 @@ Object.entries(metroStationMapPositions).forEach(
             );
         });
 
-        // DRAG AND DROP FUNCTIONALITY
+        // ============================================
+        // IMPROVED METRO STATION DRAG FUNCTIONALITY
+        // ============================================
 
-let isDragging = false;
+        let isDragging = false;
+        let activePointerId = null;
 
-marker.addEventListener("pointerdown", function (event) {
-    event.preventDefault();
+        marker.addEventListener("pointerdown", function (event) {
+            if (event.button !== 0) return;
 
-    isDragging = true;
-    marker.dataset.dragged = "false";
+            event.preventDefault();
+            event.stopPropagation();
 
-    marker.setPointerCapture(event.pointerId);
-});
+            isDragging = true;
+            activePointerId = event.pointerId;
 
-marker.addEventListener("pointermove", function (event) {
+            marker.dataset.dragged = "false";
+            marker.style.zIndex = "1000";
 
-    if (!isDragging) return;
+            marker.setPointerCapture(event.pointerId);
+        });
 
-    const rect = map.getBoundingClientRect();
+        marker.addEventListener("pointermove", function (event) {
+            if (!isDragging || event.pointerId !== activePointerId) return;
 
-    const x = ((event.clientX - rect.left) / rect.width) * 100;
-    const y = ((event.clientY - rect.top) / rect.height) * 100;
+            const rect = map.getBoundingClientRect();
 
-    marker.dataset.dragged = "true";
+            const x = (
+                (event.clientX - rect.left - map.clientLeft) /
+                map.clientWidth
+            ) * 100;
 
-    const newX = Math.max(0, Math.min(100, x));
-    const newY = Math.max(0, Math.min(100, y));
+            const y = (
+                (event.clientY - rect.top - map.clientTop) /
+                map.clientHeight
+            ) * 100;
 
-    marker.style.left = newX + "%";
-    marker.style.top = newY + "%";
+            const newX = Math.max(0, Math.min(100, x));
+            const newY = Math.max(0, Math.min(100, y));
 
-    metroStationMapPositions[station].x = newX;
-    metroStationMapPositions[station].y = newY;
+            marker.dataset.dragged = "true";
 
-    updateMetroLines();
-    buildGraph();
-    // UPDATE DRAG STATUS MESSAGE
-const dragStatus = document.getElementById("dragStatus");
+            marker.style.left = newX + "%";
+            marker.style.top = newY + "%";
 
-if (dragStatus) {
-    dragStatus.textContent = "Moving Station: " + station;
-    dragStatus.style.background = "#fef3c7";
-    dragStatus.style.color = "#92400e";
-}
-});
+            metroStationMapPositions[station].x = newX;
+            metroStationMapPositions[station].y = newY;
 
-marker.addEventListener("pointerup", function () {
+            const dragStatus = document.getElementById("dragStatus");
 
-    if (marker.dataset.dragged === "true") {
+            if (dragStatus) {
+                dragStatus.textContent = "Moving Station: " + station;
+                dragStatus.style.background = "#fef3c7";
+                dragStatus.style.color = "#92400e";
+            }
+        });
 
-        const dragStatus = document.getElementById("dragStatus");
+        marker.addEventListener("pointerup", function (event) {
+            if (!isDragging || event.pointerId !== activePointerId) return;
 
-        if (dragStatus) {
-            dragStatus.textContent =
-                "Station Moved Successfully: " + station;
+            isDragging = false;
+            activePointerId = null;
+            marker.style.zIndex = "";
 
-            dragStatus.style.background = "#dcfce7";
-            dragStatus.style.color = "#166534";
-        }
-    }
+            if (marker.dataset.dragged === "true") {
+                updateMetroLines();
+                buildGraph();
 
-    isDragging = false;
-});
+                const dragStatus = document.getElementById("dragStatus");
 
-marker.addEventListener("pointercancel", function () {
-    isDragging = false;
-});
+                if (dragStatus) {
+                    dragStatus.textContent =
+                        "Station Moved Successfully: " + station;
+                    dragStatus.style.background = "#dcfce7";
+                    dragStatus.style.color = "#166534";
+                }
+
+                refreshCurrentRoute();
+                updateMetrics();
+            }
+        });
+
+        marker.addEventListener("pointercancel", function () {
+            isDragging = false;
+            activePointerId = null;
+            marker.style.zIndex = "";
+
+            updateMetroLines();
+            buildGraph();
+            refreshCurrentRoute();
+            updateMetrics();
+        });
         map.appendChild(marker);
     }
 );
@@ -2258,3 +2358,208 @@ marker.addEventListener("pointercancel", function () {
 }
 
 renderCityMap();
+
+// ============================================
+// 17. NEIGHBOURHOOD-TO-NEIGHBOURHOOD ROUTE FINDER
+// ============================================
+
+const startNeighbourhood = $("startNeighbourhood");
+const endNeighbourhood = $("endNeighbourhood");
+const findNeighbourhoodRouteButton = $("findNeighbourhoodRoute");
+const neighbourhoodRouteResult = $("neighbourhoodRouteResult");
+
+// Find the nearest metro station to a neighbourhood.
+function findNearestMetroStation(neighbourhood) {
+
+    let nearestStation = null;
+    let minimumDistance = Infinity;
+
+    Object.entries(metroStationMapPositions).forEach(
+        ([station, position]) => {
+
+            const distance = Math.hypot(
+                neighbourhood.mapX - position.x,
+                neighbourhood.mapY - position.y
+            );
+
+            if (distance < minimumDistance) {
+                minimumDistance = distance;
+                nearestStation = station;
+            }
+        }
+    );
+
+    return {
+        station: nearestStation,
+        distance: minimumDistance
+    };
+}
+
+// Populate both neighbourhood dropdowns.
+function updateNeighbourhoodDropdowns() {
+
+    if (!startNeighbourhood || !endNeighbourhood) {
+        console.error("Neighbourhood route dropdowns not found.");
+        return;
+    }
+
+    [startNeighbourhood, endNeighbourhood].forEach(select => {
+
+        const previousValue = select.value;
+
+        select.replaceChildren();
+
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "Select Neighbourhood";
+
+        select.appendChild(placeholder);
+
+        cityData.neighbourhoods.forEach(area => {
+
+            const option = document.createElement("option");
+
+            option.value = area.name;
+            option.textContent = area.name;
+
+            select.appendChild(option);
+        });
+
+        if (
+            cityData.neighbourhoods.some(
+                area => area.name === previousValue
+            )
+        ) {
+            select.value = previousValue;
+        }
+    });
+}
+
+// Calculate the neighbourhood route.
+function displayNeighbourhoodRoute() {
+
+    neighbourhoodRouteResult.replaceChildren();
+
+    const startName = startNeighbourhood.value;
+    const destinationName = endNeighbourhood.value;
+
+    if (!startName || !destinationName) {
+
+        neighbourhoodRouteResult.textContent =
+            "Please select both neighbourhoods.";
+
+        return;
+    }
+
+    if (startName === destinationName) {
+
+        neighbourhoodRouteResult.textContent =
+            "Starting and destination neighbourhoods cannot be the same.";
+
+        return;
+    }
+
+    const startArea = cityData.neighbourhoods.find(
+        area => area.name === startName
+    );
+
+    const destinationArea = cityData.neighbourhoods.find(
+        area => area.name === destinationName
+    );
+
+    if (!startArea || !destinationArea) {
+
+        neighbourhoodRouteResult.textContent =
+            "Neighbourhood data not found.";
+
+        return;
+    }
+
+    const nearestStart = findNearestMetroStation(startArea);
+    const nearestDestination = findNearestMetroStation(destinationArea);
+
+    const metroResult = dijkstra(
+        nearestStart.station,
+        nearestDestination.station
+    );
+
+    if (!metroResult) {
+
+        neighbourhoodRouteResult.textContent =
+            "No available metro route found. A connection may be blocked.";
+
+        return;
+    }
+
+    // Illustrative first-mile and last-mile walking estimates.
+    const mapUnitKm =
+        cityData.designerSettings.distancePerMapUnitKm;
+
+    const walkingSpeed = 4;
+
+    const startWalkingTime =
+        (nearestStart.distance * mapUnitKm / walkingSpeed) * 60;
+
+    const destinationWalkingTime =
+        (nearestDestination.distance * mapUnitKm / walkingSpeed) * 60;
+
+    const totalWalkingTime =
+        startWalkingTime + destinationWalkingTime;
+
+    const totalTravelTime =
+        metroResult.time + totalWalkingTime;
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Neighbourhood Route Found!";
+
+    neighbourhoodRouteResult.appendChild(heading);
+
+    const details = [
+        ["Starting Neighbourhood", startName],
+        ["Destination Neighbourhood", destinationName],
+        ["Nearest Starting Metro Station", nearestStart.station],
+        ["Nearest Destination Metro Station", nearestDestination.station],
+        ["Metro Route", metroResult.path.join(" → ")],
+        ["Metro Lines", metroResult.lines.join(", ") || "Sample interchange route"],
+        ["Metro Travel Time", metroResult.time.toFixed(1) + " minutes"],
+        ["Estimated Walking Time", totalWalkingTime.toFixed(1) + " minutes"],
+        ["Total Estimated Travel Time", totalTravelTime.toFixed(1) + " minutes"],
+        ["Transfers", metroResult.transfers]
+    ];
+
+    details.forEach(([label, value]) => {
+
+        const paragraph = document.createElement("p");
+
+        const strong = document.createElement("strong");
+
+        strong.textContent = label + ": ";
+
+        paragraph.append(
+            strong,
+            document.createTextNode(String(value))
+        );
+
+        neighbourhoodRouteResult.appendChild(paragraph);
+    });
+
+    const note = document.createElement("p");
+    note.className = "route-note";
+
+    note.textContent =
+        "Estimates use schematic neighbourhood and station positions, " +
+        "an illustrative walking speed, and the sample metro network. " +
+        "They are not official geographical distances or service timings.";
+
+    neighbourhoodRouteResult.appendChild(note);
+}
+
+// Initialize neighbourhood route finder.
+updateNeighbourhoodDropdowns();
+
+findNeighbourhoodRouteButton.addEventListener(
+    "click",
+    displayNeighbourhoodRoute
+)
+
+console.log("Neighbourhood Route Finder initialized successfully.");

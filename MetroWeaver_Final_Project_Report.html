@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>MetroWeaver Final Report</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:850px;margin:40px auto;padding:20px;color:#222;line-height:1.6}
+h1{color:#12345a;text-align:center;border-bottom:3px solid #2563eb;padding-bottom:15px}
+h2{color:#1d4ed8;border-bottom:1px solid #ccc;padding-bottom:5px;margin-top:28px}
+h3{color:#334155}.bullet{margin:5px 0 5px 18px}.space{height:5px}
+@media print{body{margin:15mm auto;padding:0}h2,h3{break-after:avoid}}
+</style></head><body>
+<h1>MetroWeaver - Final Project Report</h1>
+<div class='space'></div>
+<h2>1. Project Overview</h2>
+<p>MetroWeaver is a prototype web application for designing and evaluating a proposed Mumbai metro network. It provides an interactive map, metro line design, route finding, budget estimation and barrier management.</p>
+<div class='space'></div>
+<h2>2. Project Objectives</h2>
+<p class='bullet'>• Represent Mumbai administrative wards and selected neighbourhoods.</p>
+<p class='bullet'>• Generate three proposed colour-coded metro lines.</p>
+<p class='bullet'>• Find routes between metro stations and neighbourhoods.</p>
+<p class='bullet'>• Estimate network distance, travel time and budget.</p>
+<p class='bullet'>• Allow users to drag stations and observe network updates.</p>
+<p class='bullet'>• Add and remove blocked station connections and recalculate routes.</p>
+<p class='bullet'>• Compare alternative metro layouts.</p>
+<div class='space'></div>
+<h2>3. Technology Stack</h2>
+<p class='bullet'>• HTML</p>
+<p class='bullet'>• CSS</p>
+<p class='bullet'>• JavaScript</p>
+<p class='bullet'>• Browser Local Storage</p>
+<p class='bullet'>• Dijkstra shortest-path algorithm</p>
+<div class='space'></div>
+<h2>4. Dataset</h2>
+<p>The project contains:</p>
+<p class='bullet'>• 24 administrative wards with Census 2011 population figures.</p>
+<p class='bullet'>• 20 selected Mumbai neighbourhoods with schematic map positions.</p>
+<p class='bullet'>• 12 metro station GPS coordinate records.</p>
+<p class='bullet'>• A separate draft neighbourhood coordinate reference file.</p>
+<div class='space'></div>
+<p>Important data limitations:</p>
+<p class='bullet'>• Ward population is not neighbourhood-specific population.</p>
+<p class='bullet'>• Census 2011 figures are historical.</p>
+<p class='bullet'>• Schematic map positions are not GPS coordinates.</p>
+<p class='bullet'>• Neighbourhood coordinate references require further verification.</p>
+<div class='space'></div>
+<h2>5. Main Features</h2>
+<p>1. Registration and login demonstration.</p>
+<p>2. Interactive Mumbai schematic map.</p>
+<p>3. Three colour-coded metro lines.</p>
+<p>4. Automatic metro network design.</p>
+<p>5. Budget and distance estimation.</p>
+<p>6. Dijkstra-based shortest-route finder.</p>
+<p>7. Neighbourhood route finder.</p>
+<p>8. Station dragging and network recalculation.</p>
+<p>9. Barrier addition and removal.</p>
+<p>10. Layout comparison.</p>
+<p>11. Classmate layout testing support.</p>
+<div class='space'></div>
+<h2>6. Algorithms and Design</h2>
+<h3>Metro Network Design</h3>
+<p>The application evaluates candidate combinations of starting wards and uses population and distance weights to generate a proposed network.</p>
+<div class='space'></div>
+<h3>Shortest Path</h3>
+<p>Dijkstra&#39;s algorithm is used to find routes in the sample station graph. Blocked connections are skipped during route search.</p>
+<div class='space'></div>
+<h3>Layout Optimization</h3>
+<p>The project includes a route optimization step based on segment reversal and evaluates network coverage, population served and estimated track distance.</p>
+<div class='space'></div>
+<h2>7. Testing and Validation</h2>
+<p>The following checks have been completed:</p>
+<div class='space'></div>
+<p class='bullet'>• Browser initialization checked; no console errors or warnings were reported during the recorded check.</p>
+<p class='bullet'>• Ten sample journey transfer-count tests passed against the expected prototype graph.</p>
+<p class='bullet'>• Barrier management source code reviewed: blocked connections are excluded from route search, and routes and metrics refresh after barrier changes.</p>
+<p class='bullet'>• Station-drag recalculation measured over five runs:</p>
+<p>  - Average: 3.0 ms</p>
+<p>  - Minimum: 0.7 ms</p>
+<p>  - Maximum: 7.5 ms</p>
+<p class='bullet'>• UTF-8 arrow display issue corrected and checked.</p>
+<p class='bullet'>• User-tested application features reported as working.</p>
+<div class='space'></div>
+<p>Performance measurements cover synchronous recalculation code, not complete browser rendering.</p>
+<div class='space'></div>
+<h2>8. Known Limitations</h2>
+<p class='bullet'>• The network map uses illustrative positions and estimated distances.</p>
+<p class='bullet'>• The route graph is a sample prototype graph, not a verified complete Mumbai transit network.</p>
+<p class='bullet'>• Travel times and budget values are estimates.</p>
+<p class='bullet'>• The sample river barrier is illustrative, not verified geographical river geometry.</p>
+<p class='bullet'>• Neighbourhood population values have not been independently established.</p>
+<p class='bullet'>• Authentication is a browser Local Storage demonstration, not production-grade security.</p>
+<p class='bullet'>• Layout comparison scores are prototype estimates.</p>
+<div class='space'></div>
+<h2>9. Further Validation Required</h2>
+<p class='bullet'>• Verify population and geographical positions for the 20 neighbourhoods.</p>
+<p class='bullet'>• Obtain reliable geographical barrier data and integrate it with the map.</p>
+<p class='bullet'>• Independently compare at least ten journeys with real-world routes.</p>
+<p class='bullet'>• Collect and evaluate five classmates&#39; hand-designed layouts.</p>
+<p class='bullet'>• Validate network design against real geographical constraints.</p>
+<p class='bullet'>• Prepare the final demonstration using verified results.</p>
+<div class='space'></div>
+<h2>10. Conclusion</h2>
+<p>MetroWeaver demonstrates the core concepts of metro network planning through an interactive web prototype. It combines network design, shortest-path routing, budget estimation, layout comparison and barrier management.</p>
+<div class='space'></div>
+<p>The application implementation and initial functional checks are complete. Further geographical verification, independent journey comparisons and participant testing are required before claiming full real-world validation.</p>
+</body></html>
