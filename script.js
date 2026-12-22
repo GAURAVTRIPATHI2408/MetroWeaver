@@ -205,82 +205,151 @@ showRegister.addEventListener("click", () => {
 // Demo only: localStorage is not secure authentication.
 // Do not use this password-storage approach in production.
 
-registerForm.addEventListener("submit", event => {
-    event.preventDefault();
+const METROWEAVER_ADMIN_EMAIL = "examplec549@gmail.com";
 
-    const name = $("registerName").value.trim();
-    const email = $("registerEmail").value.trim().toLowerCase();
-    const password = $("registerPassword").value;
+async function loadAdminSubmissions() {
+    const message = $("adminSubmissionsMessage");
+    const container = $("adminSubmissionsTable");
+    const client = window.metroWeaverSupabase;
 
-    if (!name || !email || password.length < 6) {
-        registerMessage.textContent =
-            "Enter valid details. Password must have at least 6 characters.";
+    if (!client) {
+        message.textContent = "Supabase connection is unavailable.";
+        container.textContent = "";
         return;
     }
 
-    let existingUser = null;
+    message.textContent = "Loading shared submissions...";
+    container.textContent = "";
 
-    try {
-        existingUser = JSON.parse(localStorage.getItem("metroWeaverUser"));
-    } catch (error) {
-        localStorage.removeItem("metroWeaverUser");
-    }
+    const { data, error } = await client
+        .from("testing_submissions")
+        .select("id, participant_code, device_type, layout_name, lines_count, budget, coverage_notes, journey_results, barrier_results, participant_notes, created_at")
+        .order("created_at", { ascending: false });
 
-    if (existingUser && existingUser.email === email) {
-        registerMessage.textContent = "Email already registered. Please login.";
+    if (error) {
+        console.error("Could not load admin submissions:", error);
+        message.textContent = "Could not load submissions: " + error.message;
         return;
     }
 
-    localStorage.setItem("metroWeaverUser", JSON.stringify({
-        name,
-        email,
-        password
-    }));
+    message.textContent = data.length + " shared submission(s) found.";
 
-    registerMessage.textContent = "Registration successful! Please login.";
-    registerForm.reset();
+    if (!data.length) {
+        container.textContent = "No submissions have been received yet.";
+        return;
+    }
 
-    $("loginEmail").value = email;
-    showPage("login");
-});
+    const table = document.createElement("table");
+    table.className = "admin-submissions-table";
+    const headers = ["Participant", "Device", "Layout", "Lines", "Budget (km)", "Submitted"];
+    const thead = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+    headers.forEach(label => {
+        const th = document.createElement("th");
+        th.textContent = label;
+        headerRow.appendChild(th);
+    });
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
 
-loginForm.addEventListener("submit", event => {
+    const tbody = document.createElement("tbody");
+    data.forEach(item => {
+        const row = document.createElement("tr");
+        [
+            item.participant_code || "-",
+            item.device_type || "-",
+            item.layout_name || "-",
+            item.lines_count ?? "-",
+            item.budget ?? "-",
+            item.created_at ? new Date(item.created_at).toLocaleString() : "-"
+        ].forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = String(value);
+            row.appendChild(cell);
+        });
+        tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+    container.appendChild(table);
+}
+
+async function showAdminSession(session) {
+    const user = session?.user;
+    if (!user || (user.email || "").toLowerCase() !== METROWEAVER_ADMIN_EMAIL) {
+        showPage("login");
+        return;
+    }
+
+    loginMessage.textContent = "";
+    document.querySelector(".welcome-card h3").textContent = "Welcome, MetroWeaver Admin!";
+    loginForm.reset();
+    routeResult.textContent = "";
+    showPage("dashboard");
+    await loadAdminSubmissions();
+}
+
+loginForm.addEventListener("submit", async event => {
     event.preventDefault();
 
     const email = $("loginEmail").value.trim().toLowerCase();
     const password = $("loginPassword").value;
+    const client = window.metroWeaverSupabase;
 
-    let user;
-
-    try {
-        user = JSON.parse(localStorage.getItem("metroWeaverUser"));
-    } catch (error) {
-        user = null;
-    }
-
-    if (!user) {
-        loginMessage.textContent = "No account found. Please register first.";
+    if (!client) {
+        loginMessage.textContent = "Supabase connection is unavailable. Please try again.";
         return;
     }
 
-    if (user.email === email && user.password === password) {
-        loginMessage.textContent = "";
-        document.querySelector(".welcome-card h3").textContent =
-            "Welcome, " + user.name + "!";
-
-        loginForm.reset();
-        routeResult.textContent = "";
-        showPage("dashboard");
-    } else {
-        loginMessage.textContent = "Incorrect email or password.";
+    if (email !== METROWEAVER_ADMIN_EMAIL) {
+        loginMessage.textContent = "This account is not authorized for the admin dashboard.";
+        return;
     }
+
+    loginMessage.textContent = "Signing in...";
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
+
+    if (error) {
+        loginMessage.textContent = "Login failed: " + error.message;
+        return;
+    }
+
+    await showAdminSession(data.session);
 });
 
-logoutButton.addEventListener("click", () => {
+logoutButton.addEventListener("click", async () => {
+    const client = window.metroWeaverSupabase;
+    if (client) {
+        const { error } = await client.auth.signOut();
+        if (error) console.error("Admin logout failed:", error);
+    }
     routeResult.textContent = "";
     loginForm.reset();
     showPage("login");
 });
+
+$("refreshAdminSubmissions")?.addEventListener("click", loadAdminSubmissions);
+
+(async function restoreAdminSession() {
+    const client = window.metroWeaverSupabase;
+    if (!client) {
+        loginMessage.textContent = "Supabase connection is unavailable.";
+        showPage("login");
+        return;
+    }
+
+    const { data, error } = await client.auth.getSession();
+    if (error) {
+        loginMessage.textContent = "Could not restore admin session. Please login again.";
+        showPage("login");
+        return;
+    }
+
+    if (data.session) {
+        await showAdminSession(data.session);
+    } else {
+        showPage("login");
+    }
+})();
 
 // =========================================
 // 5. DISPLAY WARD DATA
