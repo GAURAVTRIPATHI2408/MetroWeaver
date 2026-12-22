@@ -126,17 +126,28 @@ buildGraph();
 const $ = id => document.getElementById(id);
 
 const registerSection = $("registerSection");
+const userLoginSection = $("userLoginSection");
 const loginSection = $("loginSection");
 const dashboardSection = $("dashboardSection");
 
 const registerForm = $("registerForm");
+const userLoginForm = $("userLoginForm");
 const loginForm = $("loginForm");
+
 const showLogin = $("showLogin");
 const showRegister = $("showRegister");
-const registerMessage = $("registerMessage");
-const loginMessage = $("loginMessage");
-const logoutButton = $("logoutButton");
+const showAdminLogin = $("showAdminLogin");
+const showAdminLoginFromUser = $("showAdminLoginFromUser");
+const showRegisterFromAdmin = $("showRegisterFromAdmin");
+const showUserLoginFromAdmin = $("showUserLoginFromAdmin");
 
+const registerMessage = $("registerMessage");
+const userLoginMessage = $("userLoginMessage");
+const loginMessage = $("loginMessage");
+
+const logoutButton = $("logoutButton");
+const adminSubmissionsSection = $("adminSubmissionsSection");
+let isAdminDashboard = false;
 const startStation = $("startStation");
 const endStation = $("endStation");
 const findRouteButton = $("findRoute");
@@ -175,8 +186,12 @@ const comparisonResults = $("comparisonResults");
 
 function showPage(page) {
     registerSection.hidden = page !== "register";
+    userLoginSection.hidden = page !== "userLogin";
     loginSection.hidden = page !== "login";
     dashboardSection.hidden = page !== "dashboard";
+
+    adminSubmissionsSection.hidden =
+        page !== "dashboard" || !isAdminDashboard;
 
     if (page === "dashboard") {
         requestAnimationFrame(() => {
@@ -190,8 +205,8 @@ function showPage(page) {
 }
 
 showLogin.addEventListener("click", () => {
-    loginMessage.textContent = "";
-    showPage("login");
+    userLoginMessage.textContent = "";
+    showPage("userLogin");
 });
 
 showRegister.addEventListener("click", () => {
@@ -199,11 +214,29 @@ showRegister.addEventListener("click", () => {
     showPage("register");
 });
 
+showAdminLogin.addEventListener("click", () => {
+    loginMessage.textContent = "";
+    showPage("login");
+});
+
+showAdminLoginFromUser.addEventListener("click", () => {
+    loginMessage.textContent = "";
+    showPage("login");
+});
+
+showRegisterFromAdmin.addEventListener("click", () => {
+    registerMessage.textContent = "";
+    showPage("register");
+});
+
+showUserLoginFromAdmin.addEventListener("click", () => {
+    userLoginMessage.textContent = "";
+    showPage("userLogin");
+});
+
 // =========================================
 // 4. REGISTRATION AND LOGIN
 // =========================================
-// Demo only: localStorage is not secure authentication.
-// Do not use this password-storage approach in production.
 
 const METROWEAVER_ADMIN_EMAIL = "examplec549@gmail.com";
 
@@ -241,53 +274,188 @@ async function loadAdminSubmissions() {
 
     const table = document.createElement("table");
     table.className = "admin-submissions-table";
-    const headers = ["Participant", "Device", "Layout", "Lines", "Budget (km)", "Submitted"];
+
+    const headers = [
+        "Participant", "Device", "Layout",
+        "Lines", "Budget (km)", "Submitted"
+    ];
+
     const thead = document.createElement("thead");
     const headerRow = document.createElement("tr");
+
     headers.forEach(label => {
         const th = document.createElement("th");
         th.textContent = label;
         headerRow.appendChild(th);
     });
+
     thead.appendChild(headerRow);
     table.appendChild(thead);
 
     const tbody = document.createElement("tbody");
+
     data.forEach(item => {
         const row = document.createElement("tr");
+
         [
             item.participant_code || "-",
             item.device_type || "-",
             item.layout_name || "-",
             item.lines_count ?? "-",
             item.budget ?? "-",
-            item.created_at ? new Date(item.created_at).toLocaleString() : "-"
+            item.created_at
+                ? new Date(item.created_at).toLocaleString()
+                : "-"
         ].forEach(value => {
             const cell = document.createElement("td");
             cell.textContent = String(value);
             row.appendChild(cell);
         });
+
         tbody.appendChild(row);
     });
+
     table.appendChild(tbody);
     container.appendChild(table);
 }
 
+async function showUserSession(session) {
+    const user = session?.user;
+
+    if (!user) {
+        showPage("userLogin");
+        return;
+    }
+
+    if ((user.email || "").toLowerCase() === METROWEAVER_ADMIN_EMAIL) {
+        await window.metroWeaverSupabase.auth.signOut();
+        userLoginMessage.textContent =
+            "Admin account cannot use User Login. Please choose Admin Login.";
+        showPage("userLogin");
+        return;
+    }
+
+    isAdminDashboard = false;
+    userLoginMessage.textContent = "";
+    document.querySelector(".welcome-card h3").textContent =
+        "Welcome to MetroWeaver!";
+
+    userLoginForm.reset();
+    routeResult.textContent = "";
+    showPage("dashboard");
+}
+
 async function showAdminSession(session) {
     const user = session?.user;
-    if (!user || (user.email || "").toLowerCase() !== METROWEAVER_ADMIN_EMAIL) {
+
+    if (
+        !user ||
+        (user.email || "").toLowerCase() !== METROWEAVER_ADMIN_EMAIL
+    ) {
+        await window.metroWeaverSupabase.auth.signOut();
+        loginMessage.textContent =
+            "This account is not authorized for the admin dashboard.";
         showPage("login");
         return;
     }
 
+    isAdminDashboard = true;
     loginMessage.textContent = "";
-    document.querySelector(".welcome-card h3").textContent = "Welcome, MetroWeaver Admin!";
+
+    document.querySelector(".welcome-card h3").textContent =
+        "Welcome, MetroWeaver Admin!";
+
     loginForm.reset();
     routeResult.textContent = "";
     showPage("dashboard");
+
     await loadAdminSubmissions();
 }
 
+// USER REGISTRATION
+registerForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const name = $("registerName").value.trim();
+    const email = $("registerEmail").value.trim().toLowerCase();
+    const password = $("registerPassword").value;
+    const client = window.metroWeaverSupabase;
+
+    if (!client) {
+        registerMessage.textContent = "Supabase connection is unavailable.";
+        return;
+    }
+
+    if (email === METROWEAVER_ADMIN_EMAIL) {
+        registerMessage.textContent =
+            "This email is reserved for the administrator.";
+        return;
+    }
+
+    registerMessage.textContent = "Creating your account...";
+
+    const { data, error } = await client.auth.signUp({
+        email,
+        password,
+        options: {
+            data: {
+                full_name: name
+            }
+        }
+    });
+
+    if (error) {
+        registerMessage.textContent = "Registration failed: " + error.message;
+        return;
+    }
+
+    registerForm.reset();
+
+    if (data.session) {
+        await client.auth.signOut();
+    }
+
+    $("userLoginEmail").value = email;
+    userLoginMessage.textContent =
+        "Registration successful! Please login to continue.";
+    showPage("userLogin");
+});
+
+// USER LOGIN
+userLoginForm.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const email = $("userLoginEmail").value.trim().toLowerCase();
+    const password = $("userLoginPassword").value;
+    const client = window.metroWeaverSupabase;
+
+    if (!client) {
+        userLoginMessage.textContent = "Supabase connection is unavailable.";
+        return;
+    }
+
+    if (email === METROWEAVER_ADMIN_EMAIL) {
+        userLoginMessage.textContent =
+            "Please use Admin Login for this account.";
+        return;
+    }
+
+    userLoginMessage.textContent = "Signing in...";
+
+    const { data, error } = await client.auth.signInWithPassword({
+        email,
+        password
+    });
+
+    if (error) {
+        userLoginMessage.textContent = "Login failed: " + error.message;
+        return;
+    }
+
+    await showUserSession(data.session);
+});
+
+// ADMIN LOGIN
 loginForm.addEventListener("submit", async event => {
     event.preventDefault();
 
@@ -296,17 +464,22 @@ loginForm.addEventListener("submit", async event => {
     const client = window.metroWeaverSupabase;
 
     if (!client) {
-        loginMessage.textContent = "Supabase connection is unavailable. Please try again.";
+        loginMessage.textContent = "Supabase connection is unavailable.";
         return;
     }
 
     if (email !== METROWEAVER_ADMIN_EMAIL) {
-        loginMessage.textContent = "This account is not authorized for the admin dashboard.";
+        loginMessage.textContent =
+            "This account is not authorized for the admin dashboard.";
         return;
     }
 
     loginMessage.textContent = "Signing in...";
-    const { data, error } = await client.auth.signInWithPassword({ email, password });
+
+    const { data, error } = await client.auth.signInWithPassword({
+        email,
+        password
+    });
 
     if (error) {
         loginMessage.textContent = "Login failed: " + error.message;
@@ -316,42 +489,62 @@ loginForm.addEventListener("submit", async event => {
     await showAdminSession(data.session);
 });
 
+// SHARED LOGOUT
 logoutButton.addEventListener("click", async () => {
     const client = window.metroWeaverSupabase;
+
     if (client) {
         const { error } = await client.auth.signOut();
-        if (error) console.error("Admin logout failed:", error);
+        if (error) {
+            console.error("Logout failed:", error);
+        }
     }
+
+    isAdminDashboard = false;
     routeResult.textContent = "";
+    registerForm.reset();
+    userLoginForm.reset();
     loginForm.reset();
-    showPage("login");
+    showPage("register");
 });
 
-$("refreshAdminSubmissions")?.addEventListener("click", loadAdminSubmissions);
+$("refreshAdminSubmissions")?.addEventListener(
+    "click",
+    loadAdminSubmissions
+);
 
-(async function restoreAdminSession() {
+// RESTORE EXISTING SUPABASE SESSION
+(async function restoreSession() {
     const client = window.metroWeaverSupabase;
+
     if (!client) {
-        loginMessage.textContent = "Supabase connection is unavailable.";
-        showPage("login");
+        registerMessage.textContent =
+            "Supabase connection is unavailable.";
+        showPage("register");
         return;
     }
 
     const { data, error } = await client.auth.getSession();
+
     if (error) {
-        loginMessage.textContent = "Could not restore admin session. Please login again.";
-        showPage("login");
+        console.error("Could not restore session:", error);
+        showPage("register");
         return;
     }
 
-    if (data.session) {
+    if (!data.session) {
+        showPage("register");
+        return;
+    }
+
+    const email = (data.session.user.email || "").toLowerCase();
+
+    if (email === METROWEAVER_ADMIN_EMAIL) {
         await showAdminSession(data.session);
     } else {
-        showPage("login");
+        await showUserSession(data.session);
     }
 })();
-
-// =========================================
 // 5. DISPLAY WARD DATA
 // =========================================
 
@@ -545,7 +738,7 @@ function displayRouteResult() {
     const details = [
         ["Starting Station", start],
         ["Destination", destination],
-        ["Route", result.path.join(" → ")],
+        ["Route", result.path.join(" â†’ ")],
         ["Metro Lines", result.lines.join(", ") || "Sample interchange route"],
         ["Estimated Travel Time", result.time + " minutes"],
         ["Transfers", result.transfers]
@@ -623,7 +816,7 @@ function renderGeneratedLines(lines, budget) {
 
         const description = document.createElement("p");
         description.textContent =
-            wards.map(ward => ward.name).join(" → ");
+            wards.map(ward => ward.name).join(" â†’ ");
 
         card.append(heading, description);
         generatedMetroLinesContainer.appendChild(card);
@@ -1257,7 +1450,7 @@ function updateBarrierDisplay() {
 
     blockedConnections.forEach(key => {
         const item = document.createElement("p");
-        item.textContent = key.replace("|", " ↔ ");
+        item.textContent = key.replace("|", " â†” ");
         barrierResult.appendChild(item);
     });
 }
@@ -1475,7 +1668,7 @@ function createLayoutCard(name, description, lines, budget) {
             ["Blue", "Green", "Red"][index] + ": " +
             (
                 line.length > 0
-                    ? line.map(ward => ward.name).join(" → ")
+                    ? line.map(ward => ward.name).join(" â†’ ")
                     : "No wards assigned"
             );
 
@@ -2647,7 +2840,7 @@ function displayNeighbourhoodRoute() {
         ["Destination Neighbourhood", destinationName],
         ["Nearest Starting Metro Station", nearestStart.station],
         ["Nearest Destination Metro Station", nearestDestination.station],
-        ["Metro Route", metroResult.path.join(" → ")],
+        ["Metro Route", metroResult.path.join(" â†’ ")],
         ["Metro Lines", metroResult.lines.join(", ") || "Sample interchange route"],
         ["Metro Travel Time", metroResult.time.toFixed(1) + " minutes"],
         ["Estimated Walking Time", totalWalkingTime.toFixed(1) + " minutes"],

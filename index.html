@@ -21,7 +21,7 @@
 <main>
     <!-- REGISTRATION -->
     <section id="registerSection" class="auth-card" hidden>
-        <h2>Create Account</h2>
+        <h2>Register</h2>
         <form id="registerForm">
             <label for="registerName">Full Name</label>
             <input id="registerName" type="text" required>
@@ -35,27 +35,43 @@
             <button type="submit">Register</button>
         </form>
         <p id="registerMessage" class="message"></p>
-        <p class="switch-text">Already registered?
-            <button type="button" id="showLogin" class="text-button">Login</button>
-        </p>
+        <p class="switch-text">Already registered?</p>
+        <button type="button" id="showLogin" class="text-button">User Login</button>
+        <button type="button" id="showAdminLogin" class="text-button">Admin Login</button>
     </section>
 
-    <!-- LOGIN -->
+    <!-- USER LOGIN -->
+    <section id="userLoginSection" class="auth-card" hidden>
+        <h2>MetroWeaver User Login</h2>
+        <form id="userLoginForm">
+            <label for="userLoginEmail">Email</label>
+            <input id="userLoginEmail" type="email" required>
+
+            <label for="userLoginPassword">Password</label>
+            <input id="userLoginPassword" type="password" required>
+            <button type="submit">User Login</button>
+        </form>
+        <p id="userLoginMessage" class="message"></p>
+        <p class="switch-text">New user?</p>
+        <button type="button" id="showRegister" class="text-button">Register</button>
+        <button type="button" id="showAdminLoginFromUser" class="text-button">Admin Login</button>
+    </section>
+
+    <!-- ADMIN LOGIN -->
     <section id="loginSection" class="auth-card" hidden>
         <h2>MetroWeaver Admin Login</h2>
         <form id="loginForm">
             <label for="loginEmail">Email</label>
             <input id="loginEmail" type="email" required>
-
             <label for="loginPassword">Password</label>
             <input id="loginPassword" type="password" required>
-
-            <button type="submit">Login</button>
+            <button type="submit">Admin Login</button>
         </form>
         <p id="loginMessage" class="message"></p>
-        <p class="notice">Private dashboard access is restricted to the project administrator.</p>
+        <p class="admin-only-note">Only Admin Can Login</p>
+        <button type="button" id="showRegisterFromAdmin" class="text-button">Register</button>
+        <button type="button" id="showUserLoginFromAdmin" class="text-button">User Login</button>
     </section>
-
     <!-- DASHBOARD -->
     <section id="dashboardSection" hidden>
         <div class="dashboard-heading">

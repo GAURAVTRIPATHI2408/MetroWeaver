@@ -734,3 +734,13 @@ footer {
         gap: 10px;
     }
 }
+
+.admin-only-note {
+    color: #15803d;
+    background: #dcfce7;
+    border: 1px solid #86efac;
+    padding: 10px;
+    border-radius: 6px;
+    text-align: center;
+    font-weight: bold;
+}
