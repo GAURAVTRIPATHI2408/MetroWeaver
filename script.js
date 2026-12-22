@@ -1935,9 +1935,9 @@ mwAddResultLine("Comparison Date", testData.date);
     }
 });
 
-// Manually save the latest comparison
+// Save the classmate layout locally and submit a shared copy to Supabase.
 document.getElementById("saveClassmateLayout")
-    ?.addEventListener("click", function () {
+    ?.addEventListener("click", async function () {
 
     if (!latestClassmateTestData) {
         alert("Please compare a layout before saving.");
@@ -1969,7 +1969,56 @@ document.getElementById("saveClassmateLayout")
 
     mwDisplaySavedClassmateLayouts();
 
-    alert("Classmate layout saved successfully!");
+    const supabaseClient = window.metroWeaverSupabase;
+
+    if (!supabaseClient) {
+        alert("Layout saved on this device, but the online database is not connected.");
+        return;
+    }
+
+    const userAgent = navigator.userAgent || "";
+    const deviceType = /mobile|android|iphone|ipad/i.test(userAgent)
+        ? "Mobile"
+        : (/tablet/i.test(userAgent) ? "Mobile" : "Laptop");
+
+    const submitButton = document.getElementById("saveClassmateLayout");
+    submitButton.disabled = true;
+    submitButton.textContent = "Submitting online...";
+
+    try {
+        const { error } = await supabaseClient
+            .from("testing_submissions")
+            .insert({
+                participant_code: latestClassmateTestData.name.trim().slice(0, 30),
+                device_type: deviceType,
+                layout_name: latestClassmateTestData.name,
+                lines_count: 3,
+                budget: latestClassmateTestData.budget,
+                coverage_notes:
+                    "Covered wards: " + latestClassmateTestData.coveredCount +
+                    "; Unserved wards: " + latestClassmateTestData.unservedCount +
+                    "; Blue: " + latestClassmateTestData.blue.join(", ") +
+                    "; Green: " + latestClassmateTestData.green.join(", ") +
+                    "; Red: " + latestClassmateTestData.red.join(", "),
+                journey_results: [],
+                barrier_results: [],
+                participant_notes: "Layout submitted from MetroWeaver website."
+            });
+
+        if (error) throw error;
+
+        alert("Layout saved on this device and submitted to the shared online database!");
+    } catch (error) {
+        console.error("Supabase submission failed:", error);
+        alert(
+            "Layout saved on this device, but online submission failed. " +
+            "Please check your internet connection or contact the project owner.\n\n" +
+            error.message
+        );
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = "Save Layout";
+    }
 });
 
 // Display saved layouts
