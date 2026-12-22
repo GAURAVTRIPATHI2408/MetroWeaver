@@ -20,7 +20,7 @@
 
 <main>
     <!-- REGISTRATION -->
-    <section id="registerSection" class="auth-card">
+    <section id="registerSection" class="auth-card" hidden>
         <h2>Create Account</h2>
         <form id="registerForm">
             <label for="registerName">Full Name</label>
@@ -42,7 +42,7 @@
 
     <!-- LOGIN -->
     <section id="loginSection" class="auth-card" hidden>
-        <h2>Login</h2>
+        <h2>MetroWeaver Admin Login</h2>
         <form id="loginForm">
             <label for="loginEmail">Email</label>
             <input id="loginEmail" type="email" required>
@@ -53,9 +53,7 @@
             <button type="submit">Login</button>
         </form>
         <p id="loginMessage" class="message"></p>
-        <p class="switch-text">New user?
-            <button type="button" id="showRegister" class="text-button">Register</button>
-        </p>
+        <p class="notice">Private dashboard access is restricted to the project administrator.</p>
     </section>
 
     <!-- DASHBOARD -->
@@ -67,6 +65,14 @@
             </div>
             <button id="logoutButton" class="logout-button">Logout</button>
         </div>
+
+        <section id="adminSubmissionsSection" class="route-card">
+            <h2>Shared Classmate Submissions</h2>
+            <p class="notice">Only the MetroWeaver administrator can view these online submissions.</p>
+            <button type="button" id="refreshAdminSubmissions">Refresh Submissions</button>
+            <p id="adminSubmissionsMessage" class="message" aria-live="polite"></p>
+            <div id="adminSubmissionsTable" class="result-panel">Loading submissions...</div>
+        </section>
 
         <div class="welcome-card">
             <h3>Welcome to MetroWeaver!</h3>
