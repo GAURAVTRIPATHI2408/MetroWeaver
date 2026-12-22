@@ -348,14 +348,23 @@ The main application features have been implemented and locally tested.
 - MetroWeaver_Final_Project_Report.md
 - MetroWeaver_Stage4_Updated_Status.md
 
-## 12. How to Run the Project Locally
+## 12. Additional OJT Validation Resources
+
+- OJT_Classmate_Layout_Test_Template.csv - evidence collection sheet for five genuine participant layouts.
+- MetroWeaver_10_Journey_Validation_Protocol.md - ten candidate journey routes, reference maps and manual evidence requirements.
+- MetroWeaver_Geographical_Barrier_Validation_Plan.md - GIS validation and future integration acceptance criteria.
+- MetroWeaver_Final_Demo_Script.md - live demonstration flow and viva preparation.
+
+These resources prepare and structure the remaining validation. They do not substitute for actual participant submissions, date-specific journey audits or completed GIS intersection tests.
+
+## 13. How to Run the Project Locally
 
 1. Download or clone the repository.
 2. Open the project folder in PowerShell.
 3. Run: python -m http.server 8000 --bind 127.0.0.1
 4. Open http://127.0.0.1:8000/ in your browser.
 
-## 13. Project Links
+## 14. Project Links
 
 - GitHub: https://github.com/GAURAVTRIPATHI2408/MetroWeaver
 - Live Website: https://gauravtripathi2408.github.io/MetroWeaver/
