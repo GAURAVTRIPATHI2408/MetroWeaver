@@ -177,6 +177,16 @@ function showPage(page) {
     registerSection.hidden = page !== "register";
     loginSection.hidden = page !== "login";
     dashboardSection.hidden = page !== "dashboard";
+
+    if (page === "dashboard") {
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+                if (window.waterwaysMapInstance) {
+                    window.refreshWaterwaysMap();
+                }
+            });
+        });
+    }
 }
 
 showLogin.addEventListener("click", () => {

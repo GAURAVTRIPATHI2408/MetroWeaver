@@ -1,0 +1,16 @@
+﻿# Large original GIS research datasets
+/gis-data/*
+!/gis-data/mumbai_waterways_cwc_wgs84_corrected.geojson
+
+# Local backup folders
+/backup_before_waterways_map/
+
+# Temporary backup files
+*-backup-*.js
+*-before-*.js
+*-before-*.md
+/cityData-before-geography-update.js
+
+# Python cache
+__pycache__/
+*.pyc

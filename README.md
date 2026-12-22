@@ -1,126 +1,364 @@
-# MetroWeaver – Mumbai City Metro Line Designer
+﻿# MetroWeaver – Mumbai City Metro Line Designer
 
-## Project Overview
 
-MetroWeaver is an educational metro network design prototype for Mumbai, Maharashtra, India.
 
-It demonstrates how metro networks can be designed and compared using population data, estimated track distances, travel time, transfers, budgets and geographical barrier simulations.
+## 1. Project Overview
 
-## Project Objectives
 
-- Generate three colour-coded metro line layouts.
-- Display an interactive 2D metro network.
-- Find shortest routes between sample stations.
-- Estimate travel time and transfers.
-- Monitor estimated track usage against a configurable budget.
-- Recalculate network layouts after station movement or barrier changes.
-- Compare different metro network layouts.
 
-## Technology Stack
+MetroWeaver is an interactive web-based metro route planning and city visualisation project focused on Mumbai.
 
-| Technology | Purpose |
-|---|---|
-| HTML | Application structure |
-| CSS | Styling and responsive layout |
-| JavaScript | Application logic and algorithms |
-| SVG | Interactive metro network visualisation |
-| JSON / JavaScript data | Mumbai ward and population data |
-| GitHub | Version control and project hosting |
-| GitHub Pages | Website deployment |
 
-## Main Features
 
-1. User registration and login demonstration.
-2. Mumbai ward dataset with population information.
-3. Automatic generation of three colour-coded metro lines.
-4. Interactive metro station dragging.
-5. Barrier management and network recalculation.
-6. Track budget calculator.
-7. Shortest route finder using Dijkstra's Algorithm.
-8. Estimated travel time and transfer calculations.
-9. Metro layout comparison.
-10. Classmate-designed layout testing and saved layouts.
-11. Interactive 2D city map with ward and station markers.
+The project demonstrates how metro routes can be designed and evaluated using station connectivity, shortest-path algorithms, estimated travel distances, budget calculations and geographical information.
 
-## Algorithms and Data Structures
 
-- **Dijkstra's Algorithm:** Finds shortest paths on the sample station graph.
-- **Graph Data Structure:** Represents stations as nodes and connections as edges.
-- **Search and Improve:** Supports the metro layout generation process.
-- **Priority-based layout generation:** Uses population and illustrative map positions to generate alternative layouts.
 
-## Project Data
+It also provides an interactive view of selected Mumbai waterways to support geographical awareness during metro planning.
 
-The current prototype uses manually prepared Mumbai administrative ward data, including population figures and illustrative map positions.
 
-The dataset contains 24 administrative wards. Population figures are based on Census 2011 data.
 
-## Important Limitations
+## 2. Project Objectives
 
-- The 24 data entries represent administrative wards, not 24 verified neighbourhoods.
-- Population figures are from Census 2011, not current estimates.
-- Map positions are illustrative and are not GPS coordinates.
-- Barrier simulation uses sample metro connections rather than verified geographical river and obstacle data.
-- Track distances and generated layouts are estimates, not surveyed railway alignments.
-- The shortest route finder operates on a separate illustrative sample station graph.
-- Layout comparison scores are prototype estimates, not validated engineering optimisation results.
-- Registration and login use browser local storage and are intended for demonstration, not production security.
 
-## Project Location
 
-Mumbai, Maharashtra, India.
+- Design and visualise Mumbai metro routes.
 
-## Project Track
+- Explore station connectivity and shortest-path calculation.
 
-Track 2 – Logic Build.
+- Compare alternative metro layouts.
 
-## Project Duration
+- Understand how geographical barriers can affect route planning.
 
-1.5 Months (6 Weeks).
+- Display selected Mumbai waterways on an interactive map.
 
-## Project Status
+- Demonstrate basic data-driven urban transportation planning.
 
-**Stage 4 – Core Build:** Main application features have been implemented. The user has completed functional testing of the project locally.
+
+
+## 3. Technology Stack
+
+
+
+- HTML5
+
+- CSS3
+
+- JavaScript
+
+- SVG
+
+- Leaflet.js
+
+- GeoJSON
+
+- JSON / JavaScript datasets
+
+- Git and GitHub
+
+- GitHub Pages
+
+
+
+## 4. Main Features
+
+
+
+### Metro Route Planning
+
+- Three colour-coded metro lines.
+
+- Interactive metro station markers.
+
+- Station dragging and repositioning.
+
+- Metro graph generation.
+
+- Shortest-path route finder using Dijkstra's algorithm.
+
+- Route distance, travel time and transfer information.
+
+
+
+### City Map
+
+- Interactive Mumbai city map.
+
+- 20 schematic neighbourhood markers.
+
+- 12 metro station markers.
+
+- Nearest metro station exploration.
+
+
+
+### Geographical Waterways Map
+
+- Interactive Leaflet map.
+
+- Selected Mumbai waterways displayed using GeoJSON.
+
+- Separate colour-coded geographical features:
+
+&#x20; - Dahisar River – Blue
+
+&#x20; - Malad Creek – Green
+
+&#x20; - Mahim Creek – Red
+
+- Map zooming and navigation.
+
+- Waterway information through map popups.
+
+
+
+The corrected GeoJSON dataset used by the map is:
+
+
+
+`gis-data/mumbai_waterways_cwc_wgs84_corrected.geojson`
+
+
+
+The map refreshes its dimensions when the dashboard becomes visible to ensure correct positioning.
+
+
+
+### Budget Calculator
+
+- Estimated metro construction budget calculations.
+
+- Budget comparison support.
+
+
+
+### Barrier Management
+
+- Basic barrier management and analysis.
+
+- Geographical context for understanding potential route constraints.
+
+
+
+### Layout Comparison
+
+- Compare different metro layouts.
+
+- Classmate layout testing interface.
+
+- CSV template for collecting participant results.
+
+
+
+### Login
+
+- Demonstration login functionality using browser localStorage.
+
+
+
+## 5. Algorithms and Logic
+
+
+
+### Dijkstra's Shortest Path Algorithm
+
+
+
+MetroWeaver uses Dijkstra's algorithm to calculate the shortest available route through the metro station graph.
+
+
+
+The algorithm considers the graph's station connections and associated edge weights.
+
+
+
+The route finder supports:
+
+- Source and destination selection.
+
+- Shortest-path calculation.
+
+- Intermediate station identification.
+
+- Transfer information.
+
+
+
+### Metro Graph
+
+
+
+Metro stations are represented as graph nodes, while connections between stations are represented as edges.
+
+
+
+The graph is rebuilt when metro layout information changes.
+
+
+
+## 6. Project Data and Datasets
+
+
+
+### Mumbai City Dataset
+
+
+
+`cityData.js`
+
+
+
+Contains:
+
+- 24 administrative ward records.
+
+- 20 schematic neighbourhood records.
+
+- City map positioning information.
+
+- Illustrative barrier information.
+
+
+
+The ward dataset uses Census 2011 information.
+
+
+
+### Metro Station Coordinates
+
+
+
+`stationCoordinates.js`
+
+
+
+Contains geographical coordinates for 12 metro station markers used by the city map.
+
+
+
+### Neighbourhood Coordinate Research
+
+
+
+`neighbourhoodCoordinates.js`
+
+
+
+Contains a separate research dataset covering 20 Mumbai neighbourhoods.
+
+
+
+The dataset includes:
+
+- Neighbourhood names.
+
+- Latitude and longitude fields.
+
+- Population fields where available.
+
+- Coordinate descriptions.
+
+- Verification status.
+
+
+
+This dataset is currently separate from the main application's schematic neighbourhood map. It is not yet integrated into the main route-generation system.
+
+
+
+### Waterways Dataset
+
+
+
+`gis-data/mumbai_waterways_cwc_wgs84_corrected.geojson`
+
+
+
+Contains the corrected geographical dataset used to display selected Mumbai waterways.
+
+
+
+## 7. Geographical Data Limitations
+
+
+
+- The main city map uses schematic map positions rather than actual GPS coordinates.
+
+- The neighbourhood coordinate research dataset is separate from the main application.
+
+- Some neighbourhood coordinates require further verification.
+
+- Missing population values are not treated as confirmed population figures.
+
+- Only selected waterways are represented.
+
+- Waterways provide geographical context and are not automatically treated as verified construction barriers by the metro route-generation algorithm.
+
+- Illustrative barriers and estimated distances should not be interpreted as official engineering measurements.
+
+
+
+## 8. Current Project Status
+
+
+
+**Stage 4 – Core Project Build**
+
+
+
+The main application features have been implemented and locally tested.
 
 **Next Phase:** Final data validation, manual route verification, user-testing evidence, performance measurement, project report and demonstration preparation.
 
-## Project Links
-
-- GitHub Repository: https://github.com/GAURAVTRIPATHI2408/MetroWeaver
-- Live Website: https://gauravtripathi2408.github.io/MetroWeaver/
-
-
-## Final Validation Update
+## 9. Testing and Validation
 
 ### Completed Verification
-- Browser application initialization completed successfully with no reported console errors or warnings during the recorded check.
-- Ten sample journey transfer-count tests passed after the transfer-count correction.
-- Station-drag recalculation measured across five runs: average 3.0 ms, minimum 0.7 ms and maximum 7.5 ms. These measurements cover synchronous recalculation code, not full screen rendering.
+
+- Browser application initialisation completed successfully.
+- Three selected waterways loaded and displayed.
+- Metro station and neighbourhood markers displayed.
+- Ten sample journey transfer-count tests passed.
+- Station-drag recalculation: average 3.0 ms, minimum 0.7 ms and maximum 7.5 ms across five runs.
 - UTF-8 arrow encoding issue corrected and verified.
-- Classmate layout testing CSV template created for five participants; actual participant results are still pending.
+- Classmate layout testing CSV template created for five participants; results pending.
 
 ### Remaining Validation
-- Verify neighbourhood coordinates and defensible population data.
+
+- Verify neighbourhood coordinates and population data.
 - Document real geographical barriers using reliable sources.
-- Independently compare at least ten journeys with real-world routes.
-- Collect and evaluate five classmates' layouts.
-- Complete the final project report and demonstration.
+- Compare at least ten journeys with real-world routes.
+- Collect five classmates' layout results.
+- Complete final project report and demonstration.
 
-## Barrier Management - Final Code Review
+## 10. Known Limitations and Future Improvements
 
-- Users can add and remove blocked station connections.
-- Blocked connections are stored in a Set.
-- The Dijkstra route search skips blocked connections.
-- Station routes and neighbourhood routes are refreshed after barrier changes.
-- Network metrics are updated after adding or removing barriers.
-- Barrier display updates to show active blocked connections.
+- Verify neighbourhood coordinates.
+- Improve population data coverage.
+- Expand real-world route comparison.
+- Integrate geographical neighbourhood data as a separate feature.
+- Expand geographical barrier research.
+- Conduct participant usability testing.
 
-**Validation result:** Source-code review confirms that barrier management is connected to route recalculation.
+## 11. Project Documentation
 
-**Geographical limitation:** The current sample river barrier is illustrative. Verified geographical river geometry has not yet been integrated into the application.
+- MetroWeaver_Geographic_Barrier_Research.md
+- MetroWeaver_Neighbourhood_Data_Quality_Report.md
+- MetroWeaver_RealWorld_Data_Research.md
+- MetroWeaver_RealWorld_Journey_Comparison.md
+- MetroWeaver_Final_Project_Report.md
+- MetroWeaver_Stage4_Updated_Status.md
 
+## 12. How to Run the Project Locally
 
-## Final Project Report
-- Markdown: MetroWeaver_Final_Project_Report.md
-- PDF: MetroWeaver_Final_Project_Report.pdf
-- HTML: MetroWeaver_Final_Project_Report.html
+1. Download or clone the repository.
+2. Open the project folder in PowerShell.
+3. Run: python -m http.server 8000 --bind 127.0.0.1
+4. Open http://127.0.0.1:8000/ in your browser.
+
+## 13. Project Links
+
+- GitHub: https://github.com/GAURAVTRIPATHI2408/MetroWeaver
+- Live Website: https://gauravtripathi2408.github.io/MetroWeaver/
+
+Project Track: Track 2 – Logic Build
+Project Duration: 1.5 Months (6 Weeks)

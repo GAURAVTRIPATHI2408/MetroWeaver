@@ -137,6 +137,44 @@
 </section>
         </section>
 
+        <!-- GEOGRAPHIC WATERWAYS MAP -->
+        <section id="waterways-map-section" class="route-card">
+            <h2>Mumbai Geographic Waterways Map</h2>
+
+            <p class="notice">
+                Actual CWC river and creek geometries displayed using
+                geographic coordinates. This map is separate from the
+                illustrative metro network above.
+            </p>
+
+            <div id="waterwaysMap"
+                 role="application"
+                 aria-label="Geographic map of Mumbai waterways">
+            </div>
+
+            <div id="waterwaysMapLegend">
+                <div class="legend-item">
+                    <span class="waterway-legend dahisar-legend"></span>
+                    Dahisar River
+                </div>
+
+                <div class="legend-item">
+                    <span class="waterway-legend malad-legend"></span>
+                    Malad Creek
+                </div>
+
+                <div class="legend-item">
+                    <span class="waterway-legend mahim-legend"></span>
+                    Mahim Creek
+                </div>
+            </div>
+
+            <p class="notice">
+                Source: Central Water Commission (CWC).
+                Waterway geometry is geographic context, not a verified
+                metro construction restriction.
+            </p>
+        </section>
         <!-- BARRIERS -->
         <section class="route-card">
             <h2>River / Barrier Management</h2>
@@ -196,23 +234,23 @@
             <div class="metrics-grid">
                 <div class="metric-card">
                     <h4>Average Travel Time</h4>
-                    <p id="averageTravelTime">—</p>
+                    <p id="averageTravelTime">-</p>
                 </div>
                 <div class="metric-card">
                     <h4>Average Transfers</h4>
-                    <p id="averageTransfers">—</p>
+                    <p id="averageTransfers">-</p>
                 </div>
                 <div class="metric-card">
                     <h4>Track Usage</h4>
-                    <p id="trackUsageMetric">—</p>
+                    <p id="trackUsageMetric">-</p>
                 </div>
                 <div class="metric-card">
                     <h4>Unserved Wards</h4>
-                    <p id="unservedAreas">—</p>
+                    <p id="unservedAreas">-</p>
                 </div>
                 <div class="metric-card">
     <h4>Unserved Neighbourhoods</h4>
-    <p id="unservedNeighbourhoods">—</p>
+    <p id="unservedNeighbourhoods">-</p>
 </div>
             </div>
             <p id="metricsNote" class="notice"></p>
@@ -403,11 +441,13 @@
 
 <footer>
     <p>MetroWeaver | Mumbai Metro Line Designer</p>
-    <p>Educational prototype — not an official Mumbai Metro service.</p>
+    <p>Educational prototype - not an official Mumbai Metro service.</p>
 </footer>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="cityData.js"></script>
 <script src="stationCoordinates.js"></script>
 <script src="script.js"></script>
+<script src="waterwaysMap.js"></script>
 </body>
 </html>
