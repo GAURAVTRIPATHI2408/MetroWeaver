@@ -252,7 +252,7 @@ async function loadAdminSubmissions() {
     }
 
     message.textContent = "Loading shared submissions...";
-    container.textContent = "";
+    container.replaceChildren();
 
     const { data, error } = await client
         .from("testing_submissions")
@@ -265,10 +265,57 @@ async function loadAdminSubmissions() {
         return;
     }
 
-    message.textContent = data.length + " shared submission(s) found.";
+    const submissions = data || [];
 
-    if (!data.length) {
-        container.textContent = "No submissions have been received yet.";
+    const journeyCount = submissions.reduce(
+        (total, item) => total +
+            (Array.isArray(item.journey_results) ? item.journey_results.length : 0),
+        0
+    );
+
+    const barrierCount = submissions.reduce(
+        (total, item) => total +
+            (Array.isArray(item.barrier_results) ? item.barrier_results.length : 0),
+        0
+    );
+
+    const layoutCount = submissions.filter(item =>
+        item.layout_name !== "Journey Route Test" &&
+        item.layout_name !== "Barrier Test"
+    ).length;
+
+    message.textContent =
+        submissions.length + " shared submission(s) found.";
+
+    const summary = document.createElement("div");
+    summary.className = "admin-dashboard-summary";
+
+    [
+        ["Total Submissions", submissions.length],
+        ["Layout Submissions", layoutCount],
+        ["Journey Tests", journeyCount],
+        ["Barrier Tests", barrierCount]
+    ].forEach(([label, value]) => {
+        const card = document.createElement("div");
+        card.className = "admin-summary-card";
+
+        const heading = document.createElement("h3");
+        heading.textContent = String(value);
+
+        const caption = document.createElement("p");
+        caption.textContent = label;
+
+        card.appendChild(heading);
+        card.appendChild(caption);
+        summary.appendChild(card);
+    });
+
+    container.appendChild(summary);
+
+    if (!submissions.length) {
+        const empty = document.createElement("p");
+        empty.textContent = "No submissions have been received yet.";
+        container.appendChild(empty);
         return;
     }
 
@@ -276,8 +323,14 @@ async function loadAdminSubmissions() {
     table.className = "admin-submissions-table";
 
     const headers = [
-        "Participant", "Device", "Layout",
-        "Lines", "Budget (km)", "Submitted"
+        "Participant",
+        "Device",
+        "Submission Type",
+        "Lines",
+        "Budget (km)",
+        "Journey Results",
+        "Barrier Results",
+        "Submitted"
     ];
 
     const thead = document.createElement("thead");
@@ -294,31 +347,66 @@ async function loadAdminSubmissions() {
 
     const tbody = document.createElement("tbody");
 
-    data.forEach(item => {
+    submissions.forEach(item => {
         const row = document.createElement("tr");
 
-        [
+        const journeys = Array.isArray(item.journey_results)
+            ? item.journey_results : [];
+
+        const barriers = Array.isArray(item.barrier_results)
+            ? item.barrier_results : [];
+
+        const values = [
             item.participant_code || "-",
             item.device_type || "-",
             item.layout_name || "-",
             item.lines_count ?? "-",
-            item.budget ?? "-",
-            item.created_at
-                ? new Date(item.created_at).toLocaleString()
-                : "-"
-        ].forEach(value => {
+            item.budget ?? "-"
+        ];
+
+        values.forEach(value => {
             const cell = document.createElement("td");
             cell.textContent = String(value);
             row.appendChild(cell);
         });
 
+        function addResultCell(results) {
+            const cell = document.createElement("td");
+
+            if (!results.length) {
+                cell.textContent = "No results";
+                row.appendChild(cell);
+                return;
+            }
+
+            const details = document.createElement("details");
+            const label = document.createElement("summary");
+            label.textContent = "View " + results.length + " result(s)";
+
+            const pre = document.createElement("pre");
+            pre.textContent = JSON.stringify(results, null, 2);
+
+            details.appendChild(label);
+            details.appendChild(pre);
+            cell.appendChild(details);
+            row.appendChild(cell);
+        }
+
+        addResultCell(journeys);
+        addResultCell(barriers);
+
+        const dateCell = document.createElement("td");
+        dateCell.textContent = item.created_at
+            ? new Date(item.created_at).toLocaleString()
+            : "-";
+
+        row.appendChild(dateCell);
         tbody.appendChild(row);
     });
 
     table.appendChild(tbody);
     container.appendChild(table);
 }
-
 async function showUserSession(session) {
     const user = session?.user;
 
@@ -738,7 +826,7 @@ function displayRouteResult() {
     const details = [
         ["Starting Station", start],
         ["Destination", destination],
-        ["Route", result.path.join(" â†’ ")],
+        ["Route", result.path.join(" -> ")],
         ["Metro Lines", result.lines.join(", ") || "Sample interchange route"],
         ["Estimated Travel Time", result.time + " minutes"],
         ["Transfers", result.transfers]
@@ -758,7 +846,94 @@ function displayRouteResult() {
     routeResult.appendChild(note);
 }
 
-findRouteButton.addEventListener("click", displayRouteResult);
+async function saveJourneyResult(start, destination, result) {
+    const client = window.metroWeaverSupabase;
+
+    if (!client) {
+        routeResult.appendChild(
+            document.createTextNode(" Online saving unavailable: Supabase not connected.")
+        );
+        return;
+    }
+
+    try {
+        const { data: userData, error: userError } =
+            await client.auth.getUser();
+
+        if (userError) throw userError;
+
+        const user = userData.user;
+
+        if (!user || (user.email || "").toLowerCase() === METROWEAVER_ADMIN_EMAIL) {
+            throw new Error("Please login with your participant account.");
+        }
+
+        const userAgent = navigator.userAgent || "";
+        const deviceType =
+            /mobile|android|iphone|ipad|tablet/i.test(userAgent)
+                ? "Mobile"
+                : "Laptop";
+
+        const participantName =
+            user.user_metadata?.full_name ||
+            user.email?.split("@")[0] ||
+            "Participant";
+
+        const journey = {
+            start_station: start,
+            destination: destination,
+            route: result.path,
+            metro_lines: result.lines,
+            travel_time_minutes: result.time,
+            transfers: result.transfers,
+            tested_at: new Date().toISOString()
+        };
+
+        const { error } = await client
+            .from("testing_submissions")
+            .insert({
+                participant_code: participantName.trim().slice(0, 30),
+                device_type: deviceType,
+                layout_name: "Journey Route Test",
+                lines_count: cityData.designerSettings.numberOfLines || 3,
+                budget: Number(trackBudgetInput.value) || 100,
+                coverage_notes: "Journey route validation submission.",
+                journey_results: [journey],
+                barrier_results: [],
+                participant_notes: "Journey result submitted from MetroWeaver Route Finder."
+            });
+
+        if (error) throw error;
+
+        const status = document.createElement("p");
+        status.textContent = "Journey result saved successfully to the online database.";
+        status.style.color = "#15803d";
+        status.style.fontWeight = "bold";
+        routeResult.appendChild(status);
+
+    } catch (error) {
+        console.error("Journey online saving failed:", error);
+
+        const status = document.createElement("p");
+        status.textContent = "Online journey saving failed: " + error.message;
+        status.style.color = "#b91c1c";
+        routeResult.appendChild(status);
+    }
+}
+findRouteButton.addEventListener("click", async () => {
+    displayRouteResult();
+
+    const start = startStation.value;
+    const destination = endStation.value;
+
+    if (!start || !destination || start === destination) return;
+
+    const result = dijkstra(start, destination);
+
+    if (!result) return;
+
+    await saveJourneyResult(start, destination, result);
+});
 
 // =========================================
 // 9. TRACK DISTANCE ESTIMATION
@@ -816,7 +991,7 @@ function renderGeneratedLines(lines, budget) {
 
         const description = document.createElement("p");
         description.textContent =
-            wards.map(ward => ward.name).join(" â†’ ");
+            wards.map(ward => ward.name).join(" -> ");
 
         card.append(heading, description);
         generatedMetroLinesContainer.appendChild(card);
@@ -1450,7 +1625,7 @@ function updateBarrierDisplay() {
 
     blockedConnections.forEach(key => {
         const item = document.createElement("p");
-        item.textContent = key.replace("|", " â†” ");
+        item.textContent = key.replace("|", " <-> ");
         barrierResult.appendChild(item);
     });
 }
@@ -1477,8 +1652,78 @@ function refreshCurrentRoute() {
     }
 }
 
-addBarrierButton.addEventListener("click", () => {
+async function saveBarrierResult(action, a, b) {
+    const client = window.metroWeaverSupabase;
+
+    try {
+        if (!client) {
+            throw new Error("Supabase is not connected.");
+        }
+
+        const { data: userData, error: userError } =
+            await client.auth.getUser();
+
+        if (userError) throw userError;
+
+        const user = userData.user;
+
+        if (!user || (user.email || "").toLowerCase() === METROWEAVER_ADMIN_EMAIL) {
+            throw new Error("Please login with your participant account.");
+        }
+
+        const participantName =
+            user.user_metadata?.full_name ||
+            user.email?.split("@")[0] ||
+            "Participant";
+
+        const deviceType =
+            /mobile|android|iphone|ipad|tablet/i.test(navigator.userAgent)
+                ? "Mobile"
+                : "Laptop";
+
+        const barrier = {
+            action: action,
+            connection: a + " - " + b,
+            active_barriers: Array.from(blockedConnections),
+            tested_at: new Date().toISOString()
+        };
+
+        const { error } = await client
+            .from("testing_submissions")
+            .insert({
+                participant_code: participantName.trim().slice(0, 30),
+                device_type: deviceType,
+                layout_name: "Barrier Test",
+                lines_count: cityData.designerSettings.numberOfLines || 3,
+                budget: Number(trackBudgetInput.value) || 100,
+                coverage_notes: "Metro barrier simulation test.",
+                journey_results: [],
+                barrier_results: [barrier],
+                participant_notes: "Barrier result submitted from MetroWeaver."
+            });
+
+        if (error) throw error;
+
+        const status = document.createElement("p");
+        status.textContent =
+            "Barrier " + action + " successfully saved to the online database.";
+        status.style.color = "#15803d";
+        status.style.fontWeight = "bold";
+        barrierResult.appendChild(status);
+
+    } catch (error) {
+        console.error("Barrier online saving failed:", error);
+
+        const status = document.createElement("p");
+        status.textContent = "Barrier online saving failed: " + error.message;
+        status.style.color = "#b91c1c";
+        barrierResult.appendChild(status);
+    }
+}
+
+addBarrierButton.addEventListener("click", async () => {
     const [a, b] = barrierConnection.value.split("|");
+    const key = connectionKey(a, b);
 
     const exists =
         graph[a]?.some(edge => edge.station === b) ||
@@ -1490,26 +1735,38 @@ addBarrierButton.addEventListener("click", () => {
         return;
     }
 
-    blockedConnections.add(connectionKey(a, b));
+    if (blockedConnections.has(key)) {
+        return;
+    }
+
+    blockedConnections.add(key);
 
     updateBarrierDisplay();
     refreshCurrentRoute();
     updateMetrics();
+
+    await saveBarrierResult("added", a, b);
 });
 
-removeBarrierButton.addEventListener("click", () => {
+removeBarrierButton.addEventListener("click", async () => {
     const [a, b] = barrierConnection.value.split("|");
+    const key = connectionKey(a, b);
 
-    blockedConnections.delete(connectionKey(a, b));
+    if (!blockedConnections.has(key)) {
+        barrierResult.textContent = "This barrier is not currently active.";
+        return;
+    }
+
+    blockedConnections.delete(key);
 
     updateBarrierDisplay();
     refreshCurrentRoute();
     updateMetrics();
+
+    await saveBarrierResult("removed", a, b);
 });
 
 updateBarrierDisplay();
-
-
 
 // =========================================
 // 15. LAYOUT COMPARISON A / B / C
@@ -1668,7 +1925,7 @@ function createLayoutCard(name, description, lines, budget) {
             ["Blue", "Green", "Red"][index] + ": " +
             (
                 line.length > 0
-                    ? line.map(ward => ward.name).join(" â†’ ")
+                    ? line.map(ward => ward.name).join(" -> ")
                     : "No wards assigned"
             );
 
@@ -2840,7 +3097,7 @@ function displayNeighbourhoodRoute() {
         ["Destination Neighbourhood", destinationName],
         ["Nearest Starting Metro Station", nearestStart.station],
         ["Nearest Destination Metro Station", nearestDestination.station],
-        ["Metro Route", metroResult.path.join(" â†’ ")],
+        ["Metro Route", metroResult.path.join(" -> ")],
         ["Metro Lines", metroResult.lines.join(", ") || "Sample interchange route"],
         ["Metro Travel Time", metroResult.time.toFixed(1) + " minutes"],
         ["Estimated Walking Time", totalWalkingTime.toFixed(1) + " minutes"],
