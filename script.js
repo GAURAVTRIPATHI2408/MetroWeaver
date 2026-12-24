@@ -2188,6 +2188,139 @@ document.getElementById("addRedWard")?.addEventListener(
     )
 );
 
+// =========================================
+// MANUAL CLASSMATE WARD MAP
+// =========================================
+
+function mwRenderClassmateWardMap() {
+    const map = document.getElementById("classmateWardMap");
+    if (!map) return;
+
+    map.replaceChildren();
+
+    const lineInputs = {
+        blue: "classmateBlueLine",
+        green: "classmateGreenLine",
+        red: "classmateRedLine"
+    };
+
+    cityData.wards.forEach(ward => {
+        const marker = document.createElement("button");
+        marker.type = "button";
+        marker.className = "classmate-ward-marker";
+        marker.textContent = ward.name;
+
+        Object.entries(lineInputs).forEach(([line, inputId]) => {
+            const selected = document.getElementById(inputId).value
+                .split(",")
+                .map(name => name.trim().toLowerCase())
+                .filter(Boolean);
+
+            if (selected.includes(ward.name.toLowerCase())) {
+                marker.classList.add("selected-" + line);
+            }
+        });
+
+        marker.addEventListener("click", () => {
+            const activeLine = document.getElementById(
+                "classmateActiveLine"
+            ).value;
+
+            const input = document.getElementById(lineInputs[activeLine]);
+
+            const currentNames = input.value
+                .split(",")
+                .map(name => name.trim())
+                .filter(Boolean);
+
+            if (currentNames.some(name =>
+                name.toLowerCase() === ward.name.toLowerCase()
+            )) {
+                document.getElementById("classmateMapStatus").textContent =
+                    ward.name + " is already in this line.";
+                return;
+            }
+
+            const usedInOtherLine = Object.entries(lineInputs)
+                .filter(([line]) => line !== activeLine)
+                .some(([, otherInputId]) =>
+                    document.getElementById(otherInputId).value
+                        .split(",")
+                        .map(name => name.trim().toLowerCase())
+                        .includes(ward.name.toLowerCase())
+                );
+
+            if (usedInOtherLine) {
+                document.getElementById("classmateMapStatus").textContent =
+                    ward.name + " is already used in another line.";
+                return;
+            }
+
+            currentNames.push(ward.name);
+            input.value = currentNames.join(", ");
+
+            document.getElementById("classmateMapStatus").textContent =
+                ward.name + " added to " +
+                activeLine.charAt(0).toUpperCase() +
+                activeLine.slice(1) + " Line.";
+
+            mwRenderClassmateWardMap();
+        });
+
+        map.appendChild(marker);
+    });
+}
+
+// Undo the last ward in the selected line
+document.getElementById("classmateUndoWard")
+    ?.addEventListener("click", function () {
+        const line = document.getElementById("classmateActiveLine").value;
+        const input = document.getElementById(
+            "classmate" + line.charAt(0).toUpperCase() +
+            line.slice(1) + "Line"
+        );
+
+        const names = input.value
+            .split(",")
+            .map(name => name.trim())
+            .filter(Boolean);
+
+        names.pop();
+        input.value = names.join(", ");
+
+        document.getElementById("classmateMapStatus").textContent =
+            "Last ward removed from " + line + " Line.";
+
+        mwRenderClassmateWardMap();
+    });
+
+// Clear all wards from the selected line
+document.getElementById("classmateClearLine")
+    ?.addEventListener("click", function () {
+        const line = document.getElementById("classmateActiveLine").value;
+        const input = document.getElementById(
+            "classmate" + line.charAt(0).toUpperCase() +
+            line.slice(1) + "Line"
+        );
+
+        input.value = "";
+
+        document.getElementById("classmateMapStatus").textContent =
+            line.charAt(0).toUpperCase() + line.slice(1) +
+            " Line cleared.";
+
+        mwRenderClassmateWardMap();
+    });
+
+// Update map when selected line changes
+document.getElementById("classmateActiveLine")
+    ?.addEventListener("change", function () {
+        document.getElementById("classmateMapStatus").textContent =
+            "Now drawing " + this.value.toUpperCase() + " Line.";
+    });
+
+// Initial map display
+mwRenderClassmateWardMap();
 // Compare classmate layout
 document.getElementById("testClassmateLayout")
     ?.addEventListener("click", function () {

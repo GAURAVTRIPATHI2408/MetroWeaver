@@ -391,13 +391,28 @@
                 value="100"
             >
 
-           <label for="classmateBlueWardSelect">Blue Line - Select Ward</label>
+            <div class="notice">
+                Design your metro lines manually by clicking administrative wards on the map.
+                Select a colour first, then click wards for each line.
+            </div>
 
-<select id="classmateBlueWardSelect">
-    <option value="">Choose Blue Line Ward</option>
-</select>
+            <label for="classmateActiveLine">Choose Line to Draw</label>
+            <select id="classmateActiveLine">
+                <option value="blue">Blue Line</option>
+                <option value="green">Green Line</option>
+                <option value="red">Red Line</option>
+            </select>
 
-<button type="button" id="addBlueWard">Add Ward</button>
+            <div class="classmate-map-controls">
+                <button type="button" id="classmateUndoWard">Undo Last Ward</button>
+                <button type="button" id="classmateClearLine">Clear Selected Line</button>
+            </div>
+
+            <p id="classmateMapStatus" class="notice">
+                Select Blue Line and click wards on the map to begin.
+            </p>
+
+            <div id="classmateWardMap" class="classmate-ward-map"></div>
 
 <textarea
     id="classmateBlueLine"
@@ -406,28 +421,12 @@
     placeholder="Selected wards will appear here"
 ></textarea>
 
-           <label for="classmateGreenWardSelect">Green Line - Select Ward</label>
-
-<select id="classmateGreenWardSelect">
-    <option value="">Choose Green Line Ward</option>
-</select>
-
-<button type="button" id="addGreenWard">Add Ward</button>
-
 <textarea
     id="classmateGreenLine"
     rows="3"
     readonly
     placeholder="Selected wards will appear here"
 ></textarea>
-
-           <label for="classmateRedWardSelect">Red Line - Select Ward</label>
-
-<select id="classmateRedWardSelect">
-    <option value="">Choose Red Line Ward</option>
-</select>
-
-<button type="button" id="addRedWard">Add Ward</button>
 
 <textarea
     id="classmateRedLine"
