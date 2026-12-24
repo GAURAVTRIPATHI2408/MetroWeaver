@@ -38,123 +38,67 @@ It also provides an interactive view of selected Mumbai waterways to support geo
 
 ## 3. Technology Stack
 
-
-
 - HTML5
-
 - CSS3
-
 - JavaScript
-
 - SVG
-
 - Leaflet.js
-
 - GeoJSON
-
 - JSON / JavaScript datasets
-
-- Git and GitHub
-
-- GitHub Pages
-
-
+- Supabase – online database and shared testing submissions
+- Git and GitHub – version control and source code hosting
+- GitHub Pages – website hosting
+- Vercel – website deployment and hosting
 
 ## 4. Main Features
 
-
-
 ### Metro Route Planning
-
 - Three colour-coded metro lines.
-
 - Interactive metro station markers.
-
 - Station dragging and repositioning.
-
 - Metro graph generation.
-
 - Shortest-path route finder using Dijkstra's algorithm.
-
-- Route distance, travel time and transfer information.
-
-
+- Route distance, estimated travel time and transfer information.
 
 ### City Map
-
 - Interactive Mumbai city map.
-
 - 20 schematic neighbourhood markers.
-
 - 12 metro station markers.
-
 - Nearest metro station exploration.
 
-
-
 ### Geographical Waterways Map
-
 - Interactive Leaflet map.
-
 - Selected Mumbai waterways displayed using GeoJSON.
-
-- Separate colour-coded geographical features:
-
-&#x20; - Dahisar River – Blue
-
-&#x20; - Malad Creek – Green
-
-&#x20; - Mahim Creek – Red
-
-- Map zooming and navigation.
-
-- Waterway information through map popups.
-
-
-
-The corrected GeoJSON dataset used by the map is:
-
-
-
-`gis-data/mumbai_waterways_cwc_wgs84_corrected.geojson`
-
-
-
-The map refreshes its dimensions when the dashboard becomes visible to ensure correct positioning.
-
-
+- Dahisar River, Malad Creek and Mahim Creek.
+- Map zooming, navigation and information popups.
 
 ### Budget Calculator
-
-- Estimated metro construction budget calculations.
-
-- Budget comparison support.
-
-
+- Estimated metro track distance calculations.
+- Track budget usage and coverage comparison.
+- Automatic metro design within the available budget.
 
 ### Barrier Management
-
-- Basic barrier management and analysis.
-
+- Barrier management and analysis.
+- Journey and barrier testing.
 - Geographical context for understanding potential route constraints.
+- Shared online testing results.
 
+### Classmate Layout Testing
+- Interactive manual ward selection map.
+- Three selectable lines: Blue, Green and Red.
+- Undo Last Ward and Clear Selected Line controls.
+- Automatic ward selection validation to prevent duplicate assignments.
+- Manual layout comparison with the automatic MetroWeaver design.
+- Track distance, budget usage, covered wards and unserved wards comparison.
+- Save classmate layout testing results locally and submit them to the shared database.
 
-
-### Layout Comparison
-
-- Compare different metro layouts.
-
-- Classmate layout testing interface.
-
-- CSV template for collecting participant results.
-
-
+### Shared Testing Dashboard
+- Shared journey and barrier testing results.
+- Online submission storage using Supabase.
+- Testing results accessible across supported devices.
 
 ### Login
-
 - Demonstration login functionality using browser localStorage.
-
-
 
 ## 5. Algorithms and Logic
 
@@ -300,35 +244,54 @@ Contains the corrected geographical dataset used to display selected Mumbai wate
 
 ## 8. Current Project Status
 
-
-
 **Stage 4 – Core Project Build**
 
+The main MetroWeaver application features have been implemented and tested.
 
+### Implemented Features
+- Three-line automatic metro route designer.
+- Interactive metro station map and station repositioning.
+- Dijkstra-based shortest-path route finder.
+- Budget and ward coverage calculations.
+- Interactive city and geographical waterways maps.
+- Manual classmate ward design map.
+- Automatic and manual layout comparison.
+- Journey and barrier testing.
+- Shared online testing results using Supabase.
+- GitHub and Vercel deployment.
 
-The main application features have been implemented and locally tested.
-
-**Next Phase:** Final data validation, manual route verification, user-testing evidence, performance measurement, project report and demonstration preparation.
+### Remaining Project Activities
+- Collect genuine manual metro layout submissions from five classmates.
+- Verify neighbourhood coordinates and population data.
+- Complete real-world journey and geographical validation.
+- Prepare the final project report and demonstration video.
+- Complete the required OJT portal submission.
 
 ## 9. Testing and Validation
 
 ### Completed Verification
-
-- Browser application initialisation completed successfully.
+- Browser application initialisation tested.
 - Three selected waterways loaded and displayed.
 - Metro station and neighbourhood markers displayed.
 - Ten sample journey transfer-count tests passed.
-- Station-drag recalculation: average 3.0 ms, minimum 0.7 ms and maximum 7.5 ms across five runs.
+- Station-drag recalculation performance measured across five runs.
 - UTF-8 arrow encoding issue corrected and verified.
-- Classmate layout testing CSV template created for five participants; results pending.
+- Manual classmate ward selection map tested.
+- Blue, Green and Red line selection tested.
+- Undo Last Ward and Clear Selected Line tested.
+- Duplicate ward selection validation tested.
+- Manual layout comparison with the automatic designer tested.
+- Latest manual ward map changes committed and pushed to GitHub.
+- Latest version deployed successfully on Vercel.
+- Journey testing, barrier testing and shared results dashboard implemented and tested.
 
 ### Remaining Validation
-
+- Collect genuine manual layout results from five classmates.
 - Verify neighbourhood coordinates and population data.
 - Document real geographical barriers using reliable sources.
 - Compare at least ten journeys with real-world routes.
-- Collect five classmates' layout results.
-- Complete final project report and demonstration.
+- Complete final project report and demonstration video.
+- Complete OJT portal submission.
 
 ## 10. Known Limitations and Future Improvements
 
@@ -357,8 +320,10 @@ The main application features have been implemented and locally tested.
 
 ## 13. Project Links
 
-- GitHub: https://github.com/GAURAVTRIPATHI2408/MetroWeaver
-- Live Website: https://gauravtripathi2408.github.io/MetroWeaver/
+- GitHub Repository: https://github.com/GAURAVTRIPATHI2408/MetroWeaver
+- GitHub Pages: https://gauravtripathi2408.github.io/MetroWeaver/
+- Vercel Live Website: https://metroweaver-swart.vercel.app/
 
 Project Track: Track 2 – Logic Build
-Project Duration: 1.5 Months (6 Weeks)
+Project Duration: 15 December 2026 – 31 March 2027
+
